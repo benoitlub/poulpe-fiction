@@ -4,15 +4,9 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2026-11-28T17:32:48.382Z",
-  "lastSeedId": "onlyfeuch-agency",
+  "lastRunAt": "2026-11-28T23:40:52.586Z",
+  "lastSeedId": "benoit-job-search",
   "history": [
-    {
-      "at": "2026-11-23T01:42:46.354Z",
-      "mode": "symbiosis",
-      "result": "ok",
-      "operationId": "gerard-symbiosis-1795398165550"
-    },
     {
       "at": "2026-11-23T08:02:32.989Z",
       "mode": "cultivate",
@@ -124,17 +118,17 @@
     {
       "at": "2026-11-28T17:32:48.382Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1795887163343",
-      "result": "failed"
+      "result": "failed",
+      "operationId": "gerard-cultivate-1795887163343"
+    },
+    {
+      "at": "2026-11-28T23:40:52.586Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1795909250547",
+      "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-13T01:50:32.482Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1794534632031"
-    },
     {
       "at": "2026-11-13T10:58:33.286Z",
       "mode": "cultivate",
@@ -506,91 +500,30 @@
     },
     {
       "at": "2026-11-28T17:32:48.382Z",
-      "operationId": "gerard-cultivate-1795887163343",
       "mode": "cultivate",
+      "seedId": "onlyfeuch-agency",
       "outcome": "failed",
       "decision": "harvest-failed",
-      "seedId": "onlyfeuch-agency",
-      "parcelId": "onlyfeuch-agency"
+      "parcelId": "onlyfeuch-agency",
+      "operationId": "gerard-cultivate-1795887163343"
+    },
+    {
+      "at": "2026-11-28T23:40:52.586Z",
+      "operationId": "gerard-cultivate-1795909250547",
+      "mode": "cultivate",
+      "outcome": "ok",
+      "decision": "candidatures-ready-to-review",
+      "seedId": "benoit-job-search",
+      "parcelId": "benoit-career"
     }
   ],
   "lastResult": {
-    "status": "failed",
-    "harvestMode": "garden-prepare-bag",
-    "operationId": "gerard-cultivate-1795887163343",
-    "seedId": "onlyfeuch-agency",
-    "parcelId": "onlyfeuch-agency",
-    "phase": "knowledge",
-    "knowledge": {
-      "status": "completed",
-      "verified": true,
-      "slug": "onlyfeuch-agency",
-      "source": "notion"
-    },
-    "delivery": {
-      "mode": "review-only"
-    },
-    "decision": "harvest-failed",
-    "octopus": {
-      "status": "ok",
-      "httpStatus": 200,
-      "payload": {
-        "operationId": "gerard-cultivate-1795887163343-knowledge",
-        "status": "completed",
-        "output": {
-          "capability": "knowledge.search",
-          "slug": "onlyfeuch-agency",
-          "source": "notion",
-          "verified": true,
-          "itemCount": 1,
-          "diagnostics": {
-            "connected": true,
-            "totalItems": 2,
-            "matchedItems": 1,
-            "discoveredItems": 1,
-            "digestedItems": 1
-          }
-        },
-        "missionId": "gerard-cultivate-1795887163343-knowledge",
-        "contextId": "onlyfeuch-agency",
-        "adapterId": "publisher",
-        "lifecycle": {
-          "missionId": "gerard-cultivate-1795887163343-knowledge",
-          "state": "completed",
-          "createdAt": "2026-11-28T17:32:43.376Z",
-          "updatedAt": "2026-11-28T17:32:44.743Z"
-        }
-      }
-    },
-    "harvest": {
-      "status": "failed",
-      "httpStatus": 200,
-      "payload": {
-        "operationId": "gerard-cultivate-1795887163343-harvest",
-        "status": "failed",
-        "output": {
-          "capability": "copy.generate"
-        },
-        "missionId": "gerard-cultivate-1795887163343-harvest",
-        "contextId": "onlyfeuch-agency",
-        "adapterId": "publisher-text",
-        "lifecycle": {
-          "missionId": "gerard-cultivate-1795887163343-harvest",
-          "state": "failed",
-          "createdAt": "2026-11-28T17:32:44.755Z",
-          "updatedAt": "2026-11-28T17:32:48.380Z"
-        }
-      },
-      "verification": {
-        "seedId": "onlyfeuch-agency",
-        "parcelId": "onlyfeuch-agency",
-        "operationId": "gerard-cultivate-1795887163343-harvest",
-        "capability": "copy.generate",
-        "completed": false,
-        "simulated": false,
-        "contentLength": 0,
-        "route": "octopus->publisher-adapter"
-      }
-    }
+    "status": "ok",
+    "decision": "candidatures-ready-to-review",
+    "parcelId": "benoit-career",
+    "seedId": "benoit-job-search",
+    "operationId": "gerard-cultivate-1795909250547",
+    "itemCount": 1,
+    "contacted": false
   }
 }
