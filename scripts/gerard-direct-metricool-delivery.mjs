@@ -1,5 +1,6 @@
 // Reuse Production's existing local Octopus -> Publisher -> Metricool route.
 // No new provider, secret, queue or publication date is introduced here.
+import { loadPublicationRotation, projectAllowed } from './gerard-publication-rotation.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { submitMetricoolPublication, metricoolMission, localEditorialCandidate,
@@ -42,6 +43,7 @@ export async function runDirectMetricoolDelivery(prepared, receipt, {
   enabled = process.env.GERARD_METRICOOL_DIRECT_EXECUTION_ENABLED,
   tokenPresent = Boolean(process.env.METRICOOL_EXECUTION_TOKEN || (process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)), now = Date.now(),
   submit = submitMetricoolPublication, register = registerPreparedSource,
+  rotationState,
   persist = async value => writeFile(RECEIPT,JSON.stringify(value,null,2)+'\n'),
 } = {}) {
   if (!directMetricoolEnabled(enabled)) return {status:'direct-publishing-disabled',attempted:false};
@@ -55,6 +57,7 @@ export async function runDirectMetricoolDelivery(prepared, receipt, {
     if (consumedDirectReceipt(receipt)) return {status:'already-handed-off',attempted:false,confirmationRequired:receipt.status === 'confirmation-required'};
     if (now<Date.parse(receipt.retryAt)) return {status:'deferred',reason:receipt.reason,retryAt:receipt.retryAt,attempted:false};
   }
+  if (!projectAllowed(candidate, rotationState ?? await loadPublicationRotation())) return {status:'not-eligible',reason:'project-rotation-required',attempted:false};
   let handoff, attempted=false;
   if (!tokenPresent) handoff={status:'blocked',stage:'authorization',reason:'METRICOOL_EXECUTION_TOKEN_MISSING'};
   else {
@@ -68,7 +71,7 @@ export async function runDirectMetricoolDelivery(prepared, receipt, {
       handoff ??= {status:'confirmation-required',stage:'transport',reason:'PUBLISHER_RESPONSE_UNCONFIRMED'};
     }
   }
-  const saved={harvestId:candidate.harvestId,operationId:handoff.operationId ?? null,status:handoff.status,
+  const saved={harvestId:candidate.harvestId,seedId:candidate.seedId,operationId:handoff.operationId ?? null,status:handoff.status,
     postId:handoff.postId ?? null,publicationDate:handoff.publicationDate ?? null,
     scheduled:handoff.scheduled === true,published:handoff.published === true,
     stage:handoff.stage ?? null,reason:handoff.reason ?? null,attemptedAt:new Date(now).toISOString()};
