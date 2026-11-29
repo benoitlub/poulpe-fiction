@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { isSimulatedHarvest, isCrossParcelYaebaliHarvest, isOffDomainYaebaliHarvest } from "./gerard-compost.mjs";
 import { searchBusinessSources, searchPublisherJobPages } from "./gerard-b2b-bridge.mjs";
 import { runCommunityRadar } from "./gerard-community-radar.mjs";
+import { isJobSearchSeed, selectCultivationSeed, classifyTextFailure, harvestScopeInstruction } from "./gerard-cultivation-policy.mjs";
 import { providerRetry } from "./gerard-provider-retry.mjs";
 import { prepareProhibitedGameplay, prohibitedGameplaySeedId } from "./gerard-prohibited-gameplay.mjs";
 import { runImageStudio } from "./gerard-image-studio.mjs";
@@ -39,7 +40,6 @@ const TIMEOUT_MS = 60_000;
 function nowIso() { return new Date().toISOString(); }
 
 const JOB_SEARCH_ONLY = process.env.GERARD_JOB_SEARCH_ONLY === "true";
-const isJobSearchSeed = seed => seed.templates?.some(t => t.id === "job-search" && t.enabled !== false);
 
 function jobSearchDue(state) {
   const lastSearch = Date.parse(state?.lastJobSearchAt || "");
@@ -148,22 +148,7 @@ async function inspectUnfinishedParcel(parcelId) {
 }
 
 function selectSeedForRotation(seeds, state) {
-  if (!seeds.length) return null;
-  const jobSearchSeed = seeds.find(isJobSearchSeed);
-  if (JOB_SEARCH_ONLY) return jobSearchSeed ?? null;
-  if (jobSearchSeed && jobSearchDue(state)) return jobSearchSeed;
-  const lastSeedId = state?.lastSeedId ?? null;
-  const index = Math.max(-1, seeds.findIndex((seed) => seed.seedId === lastSeedId));
-  const rotated = [...seeds.slice(index + 1), ...seeds.slice(0, index + 1)].filter(seed => seed !== jobSearchSeed);
-  // Learn from recent operational failures: temporarily try another seed
-  // rather than blindly retrying the same failing parcel on each cycle.
-  // A single failure is enough for one rotation, not a permanent blacklist.
-  const recent = Array.isArray(state?.learningHistory) ? state.learningHistory.slice(-8) : [];
-  const lastBySeed = new Map();
-  for (const entry of recent) {
-    if (entry?.seedId) lastBySeed.set(entry.seedId, entry);
-  }
-  return rotated.find(seed => lastBySeed.get(seed.seedId)?.outcome !== "failed") ?? rotated[0];
+  return selectCultivationSeed(seeds, state, { jobSearchOnly: JOB_SEARCH_ONLY, jobSearchDue: jobSearchDue(state) });
 }
 
 async function saveState(state) {
@@ -342,7 +327,7 @@ async function callOctopus(mission) {
   return callJson(`${OCTOPUS_URL}/mission`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mission) });
 }
 
-async function runRealHarvest(selectedSeed, knowledgeOutput, operationId) {
+async function runRealHarvest(selectedSeed, knowledgeOutput, operationId, state) {
   const isB2B = selectedSeed.seedId === "benoit-client-acquisition";
   const verifiedContext = String(knowledgeOutput?.context || knowledgeOutput?.text || "").trim();
   const benchmarks = await loadCreativeBenchmarks([selectedSeed.seedId, selectedSeed.parcelId, selectedSeed.title, selectedSeed.objective]);
@@ -354,6 +339,7 @@ async function runRealHarvest(selectedSeed, knowledgeOutput, operationId) {
     verifiedContext,
     "",
     ...creativeBenchmarkPrompt(benchmarks),
+    harvestScopeInstruction(selectedSeed, state?.learningHistory),
     "Contraintes : utilise uniquement ce contexte vérifié pour les faits. N'invente aucun fait manquant.",
   ].join("\n").trim();
 
@@ -386,8 +372,10 @@ async function runRealHarvest(selectedSeed, knowledgeOutput, operationId) {
   const simulated = /mode mock actif|configurez AI_PROVIDER|génération réelle/i.test(text) || output?.mock === true || output?.simulated === true;
   const completed = result.status === "ok" && payload.status === "completed" && text.length > 0 && !simulated;
 
+  const failure = completed ? null : classifyTextFailure(payload.summary ?? result.message ?? result.error);
   return {
     ...result,
+    ...(failure ? { provider: failure } : {}),
     status: completed ? "ok" : "failed",
     verification: {
       seedId: selectedSeed.seedId,
@@ -424,6 +412,7 @@ async function main() {
   } else if (mode === "cultivate") {
     const seeds = await loadSeeds();
     const selectedSeed = selectSeedForRotation(seeds, state);
+    if (selectedSeed && !isJobSearchSeed(selectedSeed)) state.lastCultivatedSeedId = selectedSeed.seedId;
     if (selectedSeed) {
       const unfinished = await inspectUnfinishedParcel(selectedSeed.parcelId);
       console.log(JSON.stringify({event:"gerard.parcel-inventory.checked",parcelId:selectedSeed.parcelId,seedId:selectedSeed.seedId,unfinishedCount:unfinished.length,unfinished}));
@@ -600,23 +589,24 @@ async function main() {
                   capability: "business.sources.search", producer: "composio-web-search",
                   text: acquisition ? formatAcquisitionReview(businessSources, acquisition) : formatQualifiedSources(businessSources),
                 } }, verification: { completed: true, verifiedContacts: 0, contacted: false } }
-          : await runRealHarvest(selectedSeed, sourcedKnowledge, operationId);
+          : await runRealHarvest(selectedSeed, sourcedKnowledge, operationId, state);
         result.harvest = harvest;
         if (harvest.status === "ok") result.persistedHarvest = await saveHarvest(selectedSeed, harvest, operationId);
         const mockFallback = harvest.payload?.output?.isMock === true || harvest.verification?.simulated === true;
-        const rateLimited = /429|rate limit|quota/i.test(String(harvest.payload?.output?.fallbackReason || ""));
-        if (mockFallback || rateLimited) {
+        const rateLimited = harvest.provider?.httpStatus === 429 || /429|rate limit|quota/i.test(String(harvest.payload?.output?.fallbackReason || ""));
+        const temporaryFailure = harvest.provider?.reason === "provider-temporarily-unavailable";
+        if (mockFallback || rateLimited || temporaryFailure) {
           // Keep the run alive: record the unavailable provider, do not store fake content.
           state.aiConsecutiveRateLimits = rateLimited ? Math.min(10, (state.aiConsecutiveRateLimits || 0) + 1) : 0;
-          const cooldownMinutes = rateLimited ? Math.min(1440, 15 * 2 ** Math.min(state.aiConsecutiveRateLimits - 1, 7)) : 30;
+          const cooldownMinutes = rateLimited ? Math.min(1440, 15 * 2 ** Math.min(state.aiConsecutiveRateLimits - 1, 7)) : temporaryFailure ? 15 : 30;
           const output = harvest.payload?.output ?? {};
           const retryAfter = output.retryAfter ?? /retry-after=(\d+)(?:\s|\)|$)/i.exec(String(output.fallbackReason || ""))?.[1];
-          const upstreamRetry = providerRetry({ httpStatus: output.httpStatus ?? (/\b429\b/.test(String(output.fallbackReason || "")) ? 429 : undefined), retryAfter });
+          const upstreamRetry = providerRetry({ httpStatus: harvest.provider?.httpStatus ?? output.httpStatus ?? (/\b429\b/.test(String(output.fallbackReason || "")) ? 429 : undefined), retryAfter });
           state.aiCooldownUntil = new Date(Math.max(Date.now() + cooldownMinutes * 60_000,
             upstreamRetry ? Date.parse(upstreamRetry.retryAt) : 0)).toISOString();
           result.status = "deferred";
-          result.decision = rateLimited ? "ai-rate-limited-deferred" : "mock-rejected-deferred";
-          result.deferred = { reason: harvest.payload?.output?.fallbackReason || "provider-unavailable", retryAt: state.aiCooldownUntil };
+          result.decision = rateLimited ? "ai-rate-limited-deferred" : temporaryFailure ? "ai-temporarily-unavailable-deferred" : "mock-rejected-deferred";
+          result.deferred = { reason: harvest.provider?.code || harvest.payload?.output?.fallbackReason || "provider-unavailable", retryAt: state.aiCooldownUntil };
         } else if (harvest.status === "deferred") {
           // Absence of external evidence is a transparent pause, not a fake
           // prospect and not a failed workflow that skips all later safeguards.
@@ -646,8 +636,9 @@ async function main() {
     outcome: result.status, decision: result.decision ?? null,
     seedId: result.seedId ?? null, parcelId: result.parcelId ?? null,
     error: ["ok", "deferred"].includes(result.status) ? null :
-      String(result.error ?? result.decision ?? result.harvest?.error ?? "operation-failed").slice(0, 500),
-    feedback: result.status === "deferred" ? "await-new-evidence" : result.status === "ok" ? "observe-downstream-results" : "avoid-blind-retry",
+      String(result.harvest?.provider?.code ?? result.error ?? result.decision ?? result.harvest?.error ?? "operation-failed").slice(0, 500),
+    ...(result.harvest?.provider ? { provider: result.harvest.provider, code: result.harvest.provider.code } : {}),
+    feedback: result.harvest?.provider?.reason === "output-budget-exceeded" ? "narrow-next-deliverable" : result.status === "deferred" ? "await-new-evidence" : result.status === "ok" ? "observe-downstream-results" : "avoid-blind-retry",
   };
   state.learningHistory = [...(Array.isArray(state.learningHistory) ? state.learningHistory : []).slice(-49), learningEntry];
   state.history = [...(state.history || []).slice(-19), { at: nowIso(), mode, reason: decision.reason, operationId, result: result.status }];
