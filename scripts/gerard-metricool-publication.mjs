@@ -1,3 +1,4 @@
+import { loadPublicationRotation, projectAllowed, enforceProjectRotation } from "./gerard-publication-rotation.mjs";
 import { createHash } from "node:crypto";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -110,11 +111,15 @@ async function submitPublication(candidate, mission, handoffKey, options) {
 }
 
 export async function submitMetricoolPublication(candidate, options = {}) {
+  const rotation = options.rotationState ?? (options.execute ? await loadPublicationRotation() : {excludedSeedIds:[]});
+  if (options.execute && !projectAllowed(candidate, rotation)) return { ...enforceProjectRotation(candidate, rotation), metricoolHandoff: {status:"project-rotation-required",scheduled:false,published:false} };
   return submitPublication(candidate, metricoolMission(candidate, options), "metricoolHandoff", options);
 }
 
 // Opt-in API only: the existing cron and its Buffer recovery circuit are unchanged.
 export async function submitBufferPublication(candidate, options = {}) {
+  const rotation = options.rotationState ?? (options.execute ? await loadPublicationRotation() : {excludedSeedIds:[]});
+  if (options.execute && !projectAllowed(candidate, rotation)) return { ...enforceProjectRotation(candidate, rotation), bufferHandoff: {status:"project-rotation-required",scheduled:false,published:false} };
   return submitPublication(candidate, bufferMission(candidate, options), "bufferHandoff", options);
 }
 
@@ -129,8 +134,10 @@ function legacyLocalDraft(candidate) {
   return candidate?.harvestId?.startsWith("gerard-facebook-") && candidate?.copy?.strategy === "local-editorial";
 }
 
-export async function handoffMetricoolByEmail(candidate, {fetchImpl = fetch, presentation = process.env.GERARD_METRICOOL_MAIL_PRESENTATION || "editorial-review-v1"} = {}) {
+export async function handoffMetricoolByEmail(candidate, {fetchImpl = fetch, presentation = process.env.GERARD_METRICOOL_MAIL_PRESENTATION || "editorial-review-v1", rotationState} = {}) {
   if (legacyLocalDraft(candidate)) return candidate;
+  const rotation = rotationState ?? await loadPublicationRotation();
+  if (!projectAllowed(candidate, rotation)) return { ...enforceProjectRotation(candidate, rotation), metricoolHandoff: { status: "project-rotation-required", reason: "project-rotation-required", scheduled: false, published: false } };
   const mission = metricoolMission(candidate);
   if (!mission) return candidate;
   const { operationId, harvestId, seedId, text, media, networks } = mission.context.metadata.socialPublication;
@@ -407,6 +414,7 @@ async function readOptional(path, fallback = null) {
 
 async function pendingPrepared({direct = false} = {}) {
   const [item, receipt] = await Promise.all([readOptional(PREPARED), readOptional(RECEIPT)]);
+  if (item?.candidate && !projectAllowed(item.candidate, await loadPublicationRotation())) return null;
   if (item?.candidate?.harvestId && !(direct && item.candidate.harvestId.startsWith("gerard-facebook-") && item.candidate.copy?.strategy !== "local-editorial-sourced") && !legacyLocalDraft(item.candidate) && !requires420Review(item.candidate.seedId, item.candidate.title) &&
       (receipt?.harvestId !== item.candidate.harvestId || (direct && !consumedDirectReceipt(receipt))) &&
       Date.now() - Date.parse(item.preparedAt) < 24 * 60 * 60 * 1000) return item.candidate;
@@ -487,6 +495,7 @@ function makeFallbackCandidate(project, angle, text, strategy) {
 }
 
 async function prepareMetricoolFallback({ prepareOnly = false } = {}) {
+  const rotation = await loadPublicationRotation();
   const ledgerPath = prepareOnly ? PRODUCTION_LEDGER : FALLBACK_LEDGER;
   const ledger = await readOptional(ledgerPath, { cursor: 0, history: [] });
   const otherLedger = await readOptional(prepareOnly ? FALLBACK_LEDGER : PRODUCTION_LEDGER, { history: [] });
@@ -511,7 +520,7 @@ async function prepareMetricoolFallback({ prepareOnly = false } = {}) {
     const { project, angle } = topics[index];
     ledger.cursor = (index + 1) % topics.length;
     const [seedId, title] = project;
-    if (requires420Review(seedId, title)) continue;
+    if (requires420Review(seedId, title) || !projectAllowed({seedId}, rotation)) continue;
     const [category] = angle;
     if (!generationBlocked && generationAttempts < 2 && process.env.GERARD_METRICOOL_LOCAL_ONLY !== "true") {
       try {

@@ -13,7 +13,7 @@ if [ -f garden/next-social-publication.json ]; then
       | $candidate[0] as $c
       | if any($old[]; .harvestId == $c.harvestId) then $old else
         ($old + [{harvestId:$c.harvestId,postId:$c.delivery.postId,status:$c.delivery.status,
-          copyText:$c.copy.text,mediaUrl:$c.media.url}]) end
+          seedId:$c.seedId,at:($c.delivery.publicationDate // $c.preparedAt),copyText:$c.copy.text,mediaUrl:$c.media.url}]) end
     ' garden/gerard-buffer-confirmed-history.json > /tmp/gerard-buffer-confirmed-history.json
     mv /tmp/gerard-buffer-confirmed-history.json garden/gerard-buffer-confirmed-history.json
   fi
@@ -76,6 +76,11 @@ fi
 # 420 Dice remains in review. Filter its known seeds before ranking.
 if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
   EXCLUDED_SEED_IDS="$EXCLUDED_SEED_IDS,420-dice,420-dice-game,420-dice-video-studio"
+fi
+# Apply the publication limit to both the initial bridge request and alternatives.
+if [ -f scripts/gerard-publication-rotation.mjs ]; then
+  ROTATION_SEEDS="$(node scripts/gerard-publication-rotation.mjs exclusions)"
+  EXCLUDED_SEED_IDS="$EXCLUDED_SEED_IDS,$ROTATION_SEEDS"
 fi
 # Keep the same exclusions on the initial and alternative requests,
 # without empty entries or duplicates from combined observations.
@@ -291,6 +296,11 @@ if [ "${GERARD_TENTACLE:-}" = "delivery" ] &&
   if ! jq -e '.status == "ready" and .transport.provider == "buffer" and .action == "hold-for-buffer-draft" and .bufferPreflight.status == "ready-for-controlled-test"' garden/next-social-publication.json >/dev/null; then
     cp /tmp/gerard-rejected-buffer-package.json garden/next-social-publication.json
   fi
+fi
+
+# Final guard also covers reviewed/prepared fallbacks or a bridge ignoring exclusions.
+if [ -f scripts/gerard-publication-rotation.mjs ]; then
+  node scripts/gerard-publication-rotation.mjs enforce garden/next-social-publication.json
 fi
 
 set -euo pipefail

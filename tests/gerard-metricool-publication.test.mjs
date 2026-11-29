@@ -28,7 +28,7 @@ test("an image does not add Instagram to Gerard's Facebook-only decision", () =>
   assert.equal(metricoolMission({ ...candidate, compatibleNetworks: ["facebook", "unknown"] }), null);
 });
 test("only provider-confirmed scheduled outcomes become confirmed deliveries", async () => {
-  const updated = await submitMetricoolPublication(candidate, { execute: true, fetchImpl: async (url, init) => {
+  const updated = await submitMetricoolPublication(candidate, { execute: true, rotationState: {excludedSeedIds:[]}, fetchImpl: async (url, init) => {
     assert.equal(url, "http://127.0.0.1:3000/mission");
     assert.equal(JSON.parse(init.body).context.metadata.socialPublication.dryRun, false);
     return Response.json({ status: "completed", output: { status: "confirmed-scheduled", scheduled: true, postId: "42", publicationDate: "2026-10-23T12:00:00" } });
@@ -57,7 +57,7 @@ test("Buffer requires Gerard's exact channel, image and single Instagram destina
   assert.equal(mission.context.metadata.socialPublication.channelId, "chosen-channel");
   assert.equal(mission.context.metadata.socialPublication.dryRun, true);
   for (const invalid of [{ ...book, transport: { provider: "buffer" } }, { ...book, media: null }, { ...book, compatibleNetworks: ["facebook", "instagram"] }]) assert.equal(bufferMission(invalid), null);
-  const out = await submitBufferPublication(book, { execute: true, fetchImpl: async (_url, init) => {
+  const out = await submitBufferPublication(book, { execute: true, rotationState: {excludedSeedIds:[]}, fetchImpl: async (_url, init) => {
     if (init.method === "HEAD") return new Response(null, { headers: { "content-type": "image/jpeg", "content-length": "2048" } });
     const publication = JSON.parse(init.body).context.metadata.socialPublication;
     assert.equal(publication.text, book.copy.text); assert.deepEqual(publication.media, [book.media.url]);
@@ -84,7 +84,7 @@ test("nonexistent or non-media URLs cannot trigger publication", async () => {
   for (const response of [new Response(null,{status:404}),new Response(null,{headers:{"content-type":"text/html"}})]) {
     const calls=[];
     const out=await submitMetricoolPublication({...candidate,media:{url:"https://example.org/missing.png"}}, {
-      execute:true,fetchImpl:async(url,init)=>{calls.push(init.method);return response;}
+      execute:true,rotationState:{excludedSeedIds:[]},fetchImpl:async(url,init)=>{calls.push(init.method);return response;}
     });
     assert.deepEqual(calls,["HEAD"]);assert.equal(out.delivery.publishingEnabled,false);
     assert.equal(out.metricoolHandoff.reason,"PUBLICATION_MEDIA_UNAVAILABLE");
@@ -144,7 +144,7 @@ test('owner relay opts into readable review while preserving the canonical v1 JS
  process.env.ACTIONS_ID_TOKEN_REQUEST_URL='https://oidc.example/token';
  let posted,calls=0;
  try {
-  const out=await handoffMetricoolByEmail({...candidate,title:'Blacklace Dice'},{fetchImpl:async(url,init)=>{
+  const out=await handoffMetricoolByEmail({...candidate,title:'Blacklace Dice'},{rotationState:{excludedSeedIds:[]},fetchImpl:async(url,init)=>{
    calls++;
    if(new URL(url).hostname==='oidc.example')return Response.json({value:'fixture-token'});
    posted=JSON.parse(init.body);return Response.json({status:'sent'});
@@ -165,7 +165,7 @@ test('machine mode preserves the legacy subject and exact v1 body for an externa
  const before=process.env.ACTIONS_ID_TOKEN_REQUEST_URL;process.env.ACTIONS_ID_TOKEN_REQUEST_URL='https://oidc.example/token';
  let posted;
  try {
-  await handoffMetricoolByEmail(candidate,{presentation:'machine',fetchImpl:async(url,init)=>{
+  await handoffMetricoolByEmail(candidate,{rotationState:{excludedSeedIds:[]},presentation:'machine',fetchImpl:async(url,init)=>{
    if(new URL(url).hostname==='oidc.example')return Response.json({value:'fixture-token'});
    posted=JSON.parse(init.body);return Response.json({status:'sent'});
   }});
