@@ -3,16 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "symbiosis",
-  "lastRunAt": "2026-11-29T07:27:08.406Z",
-  "lastSeedId": "benoit-job-search",
+  "lastMode": "cultivate",
+  "lastRunAt": "2026-11-29T17:50:59.551Z",
+  "lastSeedId": "gerard-restart-2026-10-04",
+  "lastCultivatedSeedId": "gerard-restart-2026-10-04",
   "history": [
-    {
-      "at": "2026-11-23T08:07:48.999Z",
-      "mode": "symbiosis",
-      "result": "ok",
-      "operationId": "gerard-symbiosis-1795421267887"
-    },
     {
       "at": "2026-11-23T12:38:36.272Z",
       "mode": "cultivate",
@@ -124,17 +119,17 @@
     {
       "at": "2026-11-29T07:27:08.406Z",
       "mode": "symbiosis",
-      "operationId": "gerard-symbiosis-1795937227397",
-      "result": "ok"
+      "result": "ok",
+      "operationId": "gerard-symbiosis-1795937227397"
+    },
+    {
+      "at": "2026-11-29T17:50:59.551Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1795974654343",
+      "result": "failed"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-13T19:41:50.898Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1794598910396"
-    },
     {
       "at": "2026-11-14T01:27:31.612Z",
       "mode": "cultivate",
@@ -509,14 +504,99 @@
     },
     {
       "at": "2026-11-29T07:27:08.406Z",
-      "operationId": "gerard-symbiosis-1795937227397",
       "mode": "symbiosis",
-      "outcome": "ok"
+      "outcome": "ok",
+      "operationId": "gerard-symbiosis-1795937227397"
+    },
+    {
+      "at": "2026-11-29T17:50:59.551Z",
+      "operationId": "gerard-cultivate-1795974654343",
+      "mode": "cultivate",
+      "outcome": "failed",
+      "decision": "harvest-failed",
+      "seedId": "gerard-restart-2026-10-04",
+      "parcelId": "poulpe-fiction",
+      "code": "text-context-too-large"
     }
   ],
   "lastResult": {
-    "at": "2026-11-29T07:27:08.405Z",
-    "mode": "symbiosis",
-    "status": "ok"
+    "status": "failed",
+    "harvestMode": "garden-prepare-bag",
+    "operationId": "gerard-cultivate-1795974654343",
+    "seedId": "gerard-restart-2026-10-04",
+    "parcelId": "poulpe-fiction",
+    "phase": "knowledge",
+    "knowledge": {
+      "status": "completed",
+      "verified": true,
+      "slug": "poulpe-fiction",
+      "source": "notion"
+    },
+    "decision": "harvest-failed",
+    "octopus": {
+      "status": "ok",
+      "httpStatus": 200,
+      "payload": {
+        "operationId": "gerard-cultivate-1795974654343-knowledge",
+        "status": "completed",
+        "output": {
+          "capability": "knowledge.search",
+          "slug": "poulpe-fiction",
+          "source": "notion",
+          "verified": true,
+          "itemCount": 4,
+          "diagnostics": {
+            "connected": true,
+            "totalItems": 5,
+            "matchedItems": 4,
+            "discoveredItems": 4,
+            "digestedItems": 4
+          }
+        },
+        "missionId": "gerard-cultivate-1795974654343-knowledge",
+        "contextId": "poulpe-fiction",
+        "adapterId": "publisher",
+        "lifecycle": {
+          "missionId": "gerard-cultivate-1795974654343-knowledge",
+          "state": "completed",
+          "createdAt": "2026-11-29T17:50:54.369Z",
+          "updatedAt": "2026-11-29T17:50:58.277Z"
+        }
+      }
+    },
+    "harvest": {
+      "status": "failed",
+      "httpStatus": 200,
+      "payload": {
+        "operationId": "gerard-cultivate-1795974654343-harvest",
+        "status": "failed",
+        "output": {
+          "capability": "copy.generate"
+        },
+        "missionId": "gerard-cultivate-1795974654343-harvest",
+        "contextId": "poulpe-fiction",
+        "adapterId": "publisher-text",
+        "lifecycle": {
+          "missionId": "gerard-cultivate-1795974654343-harvest",
+          "state": "failed",
+          "createdAt": "2026-11-29T17:50:59.453Z",
+          "updatedAt": "2026-11-29T17:50:59.549Z"
+        }
+      },
+      "provider": {
+        "code": "text-context-too-large",
+        "reason": "context-budget-exceeded"
+      },
+      "verification": {
+        "seedId": "gerard-restart-2026-10-04",
+        "parcelId": "poulpe-fiction",
+        "operationId": "gerard-cultivate-1795974654343-harvest",
+        "capability": "copy.generate",
+        "completed": false,
+        "simulated": false,
+        "contentLength": 0,
+        "route": "octopus->publisher-adapter"
+      }
+    }
   }
 }
