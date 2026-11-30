@@ -7,16 +7,6 @@
     {
       "route": "octopus->publisher-adapter",
       "state": "composted",
-      "seedId": "gerard-restart-2026-10-04",
-      "parcelId": "poulpe-fiction",
-      "harvestId": "gerard-cultivate-1791652991844-harvest",
-      "capability": "content.generate",
-      "harvestedAt": "2026-10-10T17:23:18.225Z",
-      "privateContent": true
-    },
-    {
-      "route": "octopus->publisher-adapter",
-      "state": "composted",
       "seedId": "yael-prospection",
       "parcelId": "project-yael-prospection",
       "harvestId": "gerard-cultivate-1791661711525-harvest",
@@ -1202,6 +1192,16 @@
       "harvestId": "candidature-82efcb3864432e428926",
       "capability": "candidature.draft",
       "harvestedAt": "2026-11-28T23:40:52.578Z",
+      "privateContent": true
+    },
+    {
+      "harvestId": "gerard-cultivate-1796031889004-harvest",
+      "harvestedAt": "2026-11-30T09:45:06.776Z",
+      "seedId": "yael-prospection",
+      "parcelId": "project-yael-prospection",
+      "capability": "copy.generate",
+      "route": "octopus->publisher-adapter",
+      "state": "ready-to-offer",
       "privateContent": true
     }
   ]
