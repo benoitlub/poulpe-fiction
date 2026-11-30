@@ -427,6 +427,8 @@ function copyKey(text) {
 
 export function publisherCaptionResult(result, {httpStatus = 200, seedId} = {}) {
   const error = String(result?.error ?? result?.summary ?? result?.code ?? "");
+  if (result?.code === "KNOWLEDGE_PACKAGE_NOT_VERIFIED") throw new Error("project-knowledge-unavailable");
+  if (/text-context-too-large|context-budget-exceeded/.test(error)) throw new Error("provider-context-too-large");
   if (httpStatus === 402 || /\b402\b|subscription.*(?:required|access)|need a subscription/i.test(error))
     throw new Error("provider-subscription-required");
   if (/\b429\b|rate.?limit|quota/i.test(error)) throw new Error("provider-rate-limited");
@@ -450,9 +452,8 @@ export async function requestPublisherCaption(project, angle, oldCaptions, {fetc
   const platform = PROJECT_IMAGES[seedId] ? "Instagram" : "Facebook";
   const objective = `Écrire un seul post ${platform} en français pour la marque Pro.hibited.`;
   const projectSource = NOTION_EDITORIAL_PROJECTS.find(project => project.id === seedId);
-  // Use the existing deployed Publisher producer and its own configured Mistral
-  // connection. The local adapter's GitHub credential returns HTTP 402. Never
-  // silently substitute a mock or turn a subscription failure into a quota.
+  // Use Publisher’s configured text producer (currently Gemini), with verified
+  // project knowledge. Keep real provider errors and never substitute a mock.
   const response = await fetchImpl(`${(process.env.PUBLISHER_URL || "https://blacklace-publisher-worker.benoitlubert.workers.dev").replace(/\/$/, "")}/api/production/execute`, {
     method: "POST", headers: {"Content-Type":"application/json"},
     signal: AbortSignal.timeout(60000),
@@ -515,6 +516,7 @@ async function prepareMetricoolFallback({ prepareOnly = false } = {}) {
   let candidate;
   let generationAttempts = 0;
   let generationBlocked = false;
+  const unavailableProjects = new Set();
   for (let attempt = 0; attempt < topics.length; attempt++) {
     const index = order[attempt];
     const { project, angle } = topics[index];
@@ -522,7 +524,7 @@ async function prepareMetricoolFallback({ prepareOnly = false } = {}) {
     const [seedId, title] = project;
     if (requires420Review(seedId, title) || !projectAllowed({seedId}, rotation)) continue;
     const [category] = angle;
-    if (!generationBlocked && generationAttempts < 2 && process.env.GERARD_METRICOOL_LOCAL_ONLY !== "true") {
+    if (!generationBlocked && !unavailableProjects.has(seedId) && generationAttempts < 2 && process.env.GERARD_METRICOOL_LOCAL_ONLY !== "true") {
       try {
         generationAttempts++;
         const previous = recent.filter(item => item.seedId === seedId && item.text).map(item => item.text);
@@ -532,6 +534,12 @@ async function prepareMetricoolFallback({ prepareOnly = false } = {}) {
         break;
       } catch (error) {
         publisherFailure = error.name === "TimeoutError" ? "publisher-timeout" : error.message;
+        if (publisherFailure === "project-knowledge-unavailable") {
+          // No inference happened: don't exhaust the two-generation budget on
+          // missing pages, or query that same unavailable page for every angle.
+          unavailableProjects.add(seedId);
+          generationAttempts--;
+        }
         generationBlocked = ["provider-subscription-required", "provider-rate-limited"].includes(publisherFailure);
       }
     }
