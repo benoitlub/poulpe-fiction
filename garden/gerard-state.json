@@ -4,16 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2026-11-29T17:50:59.551Z",
-  "lastSeedId": "gerard-restart-2026-10-04",
+  "lastRunAt": "2026-11-30T00:14:15.646Z",
+  "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "gerard-restart-2026-10-04",
   "history": [
-    {
-      "at": "2026-11-23T12:38:36.272Z",
-      "mode": "cultivate",
-      "result": "ok",
-      "operationId": "gerard-cultivate-1795437503776"
-    },
     {
       "at": "2026-11-24T02:13:17.542Z",
       "mode": "cultivate",
@@ -125,20 +119,17 @@
     {
       "at": "2026-11-29T17:50:59.551Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1795974654343",
-      "result": "failed"
+      "result": "failed",
+      "operationId": "gerard-cultivate-1795974654343"
+    },
+    {
+      "at": "2026-11-30T00:14:15.646Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1795997653058",
+      "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-14T01:27:31.612Z",
-      "mode": "cultivate",
-      "seedId": "benoit-job-search",
-      "outcome": "ok",
-      "decision": "candidatures-ready-to-review",
-      "parcelId": "benoit-career",
-      "operationId": "gerard-cultivate-1794619648969"
-    },
     {
       "at": "2026-11-14T10:25:09.635Z",
       "mode": "symbiosis",
@@ -510,93 +501,31 @@
     },
     {
       "at": "2026-11-29T17:50:59.551Z",
-      "operationId": "gerard-cultivate-1795974654343",
+      "code": "text-context-too-large",
       "mode": "cultivate",
+      "seedId": "gerard-restart-2026-10-04",
       "outcome": "failed",
       "decision": "harvest-failed",
-      "seedId": "gerard-restart-2026-10-04",
       "parcelId": "poulpe-fiction",
-      "code": "text-context-too-large"
+      "operationId": "gerard-cultivate-1795974654343"
+    },
+    {
+      "at": "2026-11-30T00:14:15.646Z",
+      "operationId": "gerard-cultivate-1795997653058",
+      "mode": "cultivate",
+      "outcome": "ok",
+      "decision": "candidatures-no-new-verified-offers",
+      "seedId": "benoit-job-search",
+      "parcelId": "benoit-career"
     }
   ],
   "lastResult": {
-    "status": "failed",
-    "harvestMode": "garden-prepare-bag",
-    "operationId": "gerard-cultivate-1795974654343",
-    "seedId": "gerard-restart-2026-10-04",
-    "parcelId": "poulpe-fiction",
-    "phase": "knowledge",
-    "knowledge": {
-      "status": "completed",
-      "verified": true,
-      "slug": "poulpe-fiction",
-      "source": "notion"
-    },
-    "decision": "harvest-failed",
-    "octopus": {
-      "status": "ok",
-      "httpStatus": 200,
-      "payload": {
-        "operationId": "gerard-cultivate-1795974654343-knowledge",
-        "status": "completed",
-        "output": {
-          "capability": "knowledge.search",
-          "slug": "poulpe-fiction",
-          "source": "notion",
-          "verified": true,
-          "itemCount": 4,
-          "diagnostics": {
-            "connected": true,
-            "totalItems": 5,
-            "matchedItems": 4,
-            "discoveredItems": 4,
-            "digestedItems": 4
-          }
-        },
-        "missionId": "gerard-cultivate-1795974654343-knowledge",
-        "contextId": "poulpe-fiction",
-        "adapterId": "publisher",
-        "lifecycle": {
-          "missionId": "gerard-cultivate-1795974654343-knowledge",
-          "state": "completed",
-          "createdAt": "2026-11-29T17:50:54.369Z",
-          "updatedAt": "2026-11-29T17:50:58.277Z"
-        }
-      }
-    },
-    "harvest": {
-      "status": "failed",
-      "httpStatus": 200,
-      "payload": {
-        "operationId": "gerard-cultivate-1795974654343-harvest",
-        "status": "failed",
-        "output": {
-          "capability": "copy.generate"
-        },
-        "missionId": "gerard-cultivate-1795974654343-harvest",
-        "contextId": "poulpe-fiction",
-        "adapterId": "publisher-text",
-        "lifecycle": {
-          "missionId": "gerard-cultivate-1795974654343-harvest",
-          "state": "failed",
-          "createdAt": "2026-11-29T17:50:59.453Z",
-          "updatedAt": "2026-11-29T17:50:59.549Z"
-        }
-      },
-      "provider": {
-        "code": "text-context-too-large",
-        "reason": "context-budget-exceeded"
-      },
-      "verification": {
-        "seedId": "gerard-restart-2026-10-04",
-        "parcelId": "poulpe-fiction",
-        "operationId": "gerard-cultivate-1795974654343-harvest",
-        "capability": "copy.generate",
-        "completed": false,
-        "simulated": false,
-        "contentLength": 0,
-        "route": "octopus->publisher-adapter"
-      }
-    }
+    "status": "ok",
+    "decision": "candidatures-no-new-verified-offers",
+    "parcelId": "benoit-career",
+    "seedId": "benoit-job-search",
+    "operationId": "gerard-cultivate-1795997653058",
+    "itemCount": 0,
+    "contacted": false
   }
 }
