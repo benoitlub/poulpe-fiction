@@ -188,6 +188,14 @@ jobs:
         working-directory: poulpe-fiction
         run: node scripts/gerard-metricool-publication.mjs
 
+      - name: Report prepared draft evidence
+        if: ${{ !cancelled() && steps.social_preparation.outcome == 'success' && inputs.candidatures_only != true }}
+        working-directory: poulpe-fiction
+        run: |
+          if [ -f garden/gerard-metricool-prepared.json ]; then
+            jq -c '{preparedAt,seedId:.candidate.seedId,title:.candidate.title,strategy:.candidate.copy.strategy,textLength:(.candidate.copy.text|length),mediaStatus:.candidate.mediaStatus,networks:.candidate.compatibleNetworks,status:.candidate.status}' garden/gerard-metricool-prepared.json
+          fi
+
       # Publication is delegated to the existing Gérard · Diffusion et courrier
       # workflow (Gmail -> Metricool), which uses the verified brand routing.
       # Do not run the obsolete Composio-backed Metricool rehearsal here:
