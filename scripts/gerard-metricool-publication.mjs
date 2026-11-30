@@ -9,6 +9,12 @@ export function consumedDirectReceipt(receipt) {
     ["confirmed-scheduled","confirmed-published","confirmation-required","pending","unknown"].includes(receipt.status)));
 }
 
+export function humanPublicationVeto(candidate, execute=false) {
+  return candidate?.humanVeto===true || candidate?.approval?.status==='rejected' ||
+    (execute && candidate?.authorizationPolicy?.externalAction==='requires-human-approval');
+}
+const policyFields = candidate => ({...(candidate.authorizationPolicy ? {authorizationPolicy:candidate.authorizationPolicy}:{}),
+  ...(candidate.humanVeto !== undefined ? {humanVeto:candidate.humanVeto}:{}),...(candidate.approval?{approval:candidate.approval}:{})});
 export function metricoolMission(candidate, { execute = false, now = new Date() } = {}) {
   if (candidate?.status !== "ready" || candidate?.transport?.provider !== "metricool" ||
       candidate?.editorialRoute?.destination?.preferredProvider !== "metricool" ||
@@ -32,13 +38,14 @@ export function metricoolMission(candidate, { execute = false, now = new Date() 
     // Octopus traces each check; the publication operation key stays identical
     // across retries, status checks and cron restarts.
     operationId: `${operationId}-${now.getTime()}`,
+    ...policyFields(candidate),
     title: `Programmer la récolte ${harvestId}`,
     objective: "Exécuter la décision de Gérard avec quota réel, dédoublonnage et confirmation Metricool.",
     requiredCapabilities: ["social.publish"], authorizedResources: ["social.publish"],
     context: { id: "poulpe-fiction", label: "Gérard", metadata: { source: "gerard-cycle", socialPublication: {
       operationId, harvestId, mediaHarvestId: candidate.media?.sourceHarvestId ?? harvestId,
       seedId: candidate.seedId, text, media, networks,
-      source: "gerard", decision: "schedule", dryRun: !execute,
+      source: "gerard", decision: "schedule", dryRun: !execute, ...policyFields(candidate),
     } } },
   };
 }
@@ -55,16 +62,17 @@ export function bufferMission(candidate, { execute = false, now = new Date() } =
       !Array.isArray(candidate.compatibleNetworks) || candidate.compatibleNetworks.length !== 1 || candidate.compatibleNetworks[0] !== "instagram") return null;
   const stable = createHash("sha256").update(JSON.stringify([harvestId, channelId, text, media])).digest("hex");
   const operationId = `gerard-buffer-${stable}`;
-  return { operationId: `${operationId}-${now.getTime()}`, title: `Programmer la récolte ${harvestId}`,
+  return { operationId: `${operationId}-${now.getTime()}`, ...policyFields(candidate), title: `Programmer la récolte ${harvestId}`,
     objective: "Exécuter la décision Buffer de Gérard, du brouillon au statut confirmé, sans remplacement du transport.",
     requiredCapabilities: ["social.publish"], authorizedResources: ["social.publish"],
     context: { id: "poulpe-fiction", label: "Gérard", metadata: { source: "gerard-cycle", socialPublication: {
       operationId, transport: "buffer", harvestId, mediaHarvestId: candidate.media.sourceHarvestId ?? harvestId,
-      text, media, networks: ["instagram"], channelId, source: "gerard", decision: "schedule", dryRun: !execute,
+      text, media, networks: ["instagram"], channelId, source: "gerard", decision: "schedule", dryRun: !execute, ...policyFields(candidate),
     } } } };
 }
 
 async function submitPublication(candidate, mission, handoffKey, options) {
+  if (humanPublicationVeto(candidate, options.execute===true)) return {...candidate,[handoffKey]:{status:'blocked',stage:'authorization',reason:'HUMAN_PUBLICATION_VETO',scheduled:false,published:false},delivery:{status:'blocked',reason:'HUMAN_PUBLICATION_VETO',publishingEnabled:false}};
   if (!mission) return candidate;
   let outcome;
   const publication = mission.context.metadata.socialPublication;

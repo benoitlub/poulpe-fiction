@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedBookCandidate, prepareReviewedBook} from '../scripts/gerard-reviewed-book-fallback.mjs';
 import {metricoolMission} from '../scripts/gerard-metricool-publication.mjs';
-const options={publisherUrl:'https://publisher.example'};
+const options={publisherUrl:'https://publisher.example',refresh:false,verifyMedia:async()=>({verified:true})};
 test('book recovery uses official existing covers and author Buffer route without AI or Metricool', async()=>{
  const calls=[];
  const c=await prepareReviewedBook([], {...options,fetchImpl:async(url,init)=>{

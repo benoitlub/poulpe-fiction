@@ -1,0 +1,60 @@
+{
+  "contract": "operation-lecteurs-e2e-proof-v1",
+  "simulation": true,
+  "realExternalCalls": 0,
+  "publicationMutations": 0,
+  "paidGenerationCalls": 0,
+  "actualRepositories": [
+    "poulpe-fiction",
+    "blacklace-publisher-ai",
+    "octopus-engine"
+  ],
+  "previewStatus": "ready-to-schedule",
+  "scheduled": false,
+  "published": false,
+  "vetoVerified": true,
+  "providerReads": 1,
+  "trace": [
+    "publisher:/api/social/books/catalog/terra",
+    "notion-read",
+    "notion-read",
+    "publisher:/api/social/books/catalog/terra",
+    "notion-read",
+    "notion-read",
+    "official-cover-read",
+    "publisher:/api/social/transports/buffer/book-preflight",
+    "octopus:/mission",
+    "publisher-node-adapter",
+    "publisher:/api/social/publication/finalize",
+    "simulated-schema-check",
+    "simulated-schema-check",
+    "buffer-channel-read",
+    "official-cover-read"
+  ],
+  "pilotBlockers": [
+    {
+      "contentId": "lecteurs-flute-et-reflute-hook-v1",
+      "blockers": [
+        "AVAILABILITY_UNCONFIRMED",
+        "DESTINATION_UNVERIFIED",
+        "APPROVED_MEDIA_REQUIRED"
+      ]
+    },
+    {
+      "contentId": "lecteurs-flute-et-reflute-right-to-mistakes-v1",
+      "blockers": [
+        "AVAILABILITY_UNCONFIRMED",
+        "DESTINATION_UNVERIFIED",
+        "APPROVED_MEDIA_REQUIRED"
+      ]
+    },
+    {
+      "contentId": "lecteurs-flute-et-reflute-author-library-v1",
+      "blockers": [
+        "AVAILABILITY_UNCONFIRMED",
+        "DESTINATION_UNVERIFIED",
+        "APPROVED_MEDIA_REQUIRED"
+      ]
+    }
+  ]
+}

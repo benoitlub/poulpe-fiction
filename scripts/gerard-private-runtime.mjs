@@ -9,7 +9,7 @@ import { summarizeCycleResult } from "./gerard-state-summary.mjs";
 const schema = "gerard-private-runtime-v1";
 const safeName = name => /^[a-z0-9][a-z0-9-]*\.json$/.test(name);
 // Reviewed source configuration remains versioned and is never restored over edits.
-const sourceConfiguration = new Set(["restart-seeds.json", "publication-experiment-30d.json", "gerard-owner-feedback.json", "verified-external-publications.json"]);
+const sourceConfiguration = new Set(["restart-seeds.json", "publication-experiment-30d.json", "gerard-owner-feedback.json", "verified-external-publications.json", "book-catalog.json"]);
 const metadataKeys = new Set(["id", "seedId", "parcelId", "harvestId", "operationId", "at", "harvestedAt", "updatedAt", "preparedAt", "lastRunAt", "lastMode", "lastSeedId", "lastCultivatedSeedId", "code", "mode", "result", "outcome", "decision", "provenance", "status", "state", "capability", "route", "count", "completed", "simulated", "isMock", "mock"]);
 function metadata(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};

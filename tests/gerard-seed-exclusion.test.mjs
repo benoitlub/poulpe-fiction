@@ -45,7 +45,7 @@ if (url.pathname === '/api/social/bridge/next') {
       body = { status: 'ready', harvestId: rejected ? 'book-2' : 'book-1',
         seedId: 'gerard-et-gerard', title: 'Gérard & Gérard',
         copy: { text: (rejected ? 'Deux Gérard, un seul livre.' : '*[Plan serré, voix off]* Gérard') + ' https://www.amazon.fr/dp/B0H68811RL' },
-        media: { official: true, url: 'https://example.test/cover.jpg' } };
+        media: { official: true, url: 'https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/Gerard_et_Gerard_couverture_retouchee.jpg' } };
     }
   } else {
     const alternative = url.searchParams.get('excludeHarvestIds').split(',').includes('book-1');
@@ -66,6 +66,7 @@ process.stdout.write(status);
 `, { mode: 0o755 });
   if (recovery) {
     mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root,"garden","book-catalog.json"),readFileSync(new URL("../garden/book-catalog.json",import.meta.url)));
     writeFileSync(join(root, "scripts", "gerard-book-quality.jq"), readFileSync(new URL("../scripts/gerard-book-quality.jq", import.meta.url)));
   }
   const script = (recovery ? preparation : selection).replaceAll("/tmp/gerard-", `${root}/gerard-`);
@@ -204,7 +205,7 @@ test("confirmed Buffer harvests are excluded without excluding another angle for
 test("previous confirmed Buffer receipt survives replacing next-social-publication", t => {
  const result=runSelection(t, {"next-social-publication.json":{
   harvestId:"book-1",seedId:"gerard-et-gerard",transport:{provider:"buffer"},
-  copy:{text:"Original caption"},media:{url:"https://example.test/cover.jpg"},
+  copy:{text:"Original caption"},media:{url:"https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/Gerard_et_Gerard_couverture_retouchee.jpg"},
   delivery:{status:"confirmed-published",postId:"provider-post"}
  }}, false, "alternative");
  assert.equal(result.finalPackage.harvestId,"book-2");

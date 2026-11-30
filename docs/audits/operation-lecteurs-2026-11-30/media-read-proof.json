@@ -1,0 +1,20 @@
+[
+  {
+    "bookId": "terra",
+    "url": "https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/terra/1000045325.jpg",
+    "http": 200,
+    "bytes": 371644,
+    "mime": "image/jpeg",
+    "jpeg": true,
+    "sha256": "494cf63ea558f5497fdac49cee2ce1ec2d68c67297e1eeb1687de44797a2bd2c"
+  },
+  {
+    "bookId": "gerard-et-gerard",
+    "url": "https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/Gerard_et_Gerard_couverture_retouchee.jpg",
+    "http": 200,
+    "bytes": 266952,
+    "mime": "image/jpeg",
+    "jpeg": true,
+    "sha256": "047790707ec75b70125e2444d9723bafef7d6948235f1b9b0637286dfe028fcd"
+  }
+]

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import {recordBookCampaign} from './gerard-book-campaign.mjs';
+import {canonicalBook} from './gerard-book-catalog.mjs';
 /** Retain a traceable experiment across cycles; provider analytics are reconciled separately. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -130,6 +132,23 @@ async function main() {
       adviceAction: evidence.advice?.action ?? null,
       evidenceCount: evidence.advice?.evidenceIds?.length ?? 0,
     }));
+  }
+  const publication=await read('next-social-publication.json');
+  const book=canonicalBook(publication.seedId);
+  if(book) {
+    const delivered=publication.delivery??{};
+    const delivery={...delivered,scheduled:delivered.scheduled===true||(delivered.status==='confirmed-scheduled'&&delivered.publishingEnabled===true&&Boolean(delivered.postId)),published:delivered.published===true||(delivered.status==='confirmed-published'&&delivered.publishingEnabled===true&&Boolean(delivered.postId))};
+    const analytics=await read('metricool-analytics-snapshot.json');
+    const measured=analytics.status==='available'&&analytics.source==='metricool-connected-analytics'?(analytics.posts??[]).find(post=>post.verified===true&&String(post.postId??post.id??'')===delivery.postId):null;
+    if(measured?.url)delivery.postUrl=measured.url;
+    const journal=recordBookCampaign(await read('gerard-book-campaign-journal.json',{entries:[]}),{
+      bookId:book.id,contentId:publication.harvestId,channel:publication.compatibleNetworks?.join(','),
+      media:publication.media??null,receipt:delivery,metrics:measured?{...measured.metrics,clicks:measured.metrics?.linkClicks}:undefined,
+      simulated:publication.simulated===true||publication.isMock===true,
+      evidence:{verified:(delivery.status==='confirmed-scheduled'&&delivery.scheduled===true)||(delivery.status==='confirmed-published'&&delivery.published===true),source:delivery.source??'provider-confirmed-transport-receipt',checkedAt:delivery.checkedAt??new Date().toISOString()},
+      errors:delivery.reason?[delivery.reason]:[],
+    });
+    await writeFile(new URL('gerard-book-campaign-journal.json',garden),JSON.stringify(journal,null,2)+'\n');
   }
   await writeFile(new URL('gerard-learning.json', garden), JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify({ status: 'integrated', pendingExperiments: result.pendingExperiments.length,

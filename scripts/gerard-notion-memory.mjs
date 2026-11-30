@@ -1,3 +1,4 @@
+import {fileURLToPath} from "node:url";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -54,6 +55,21 @@ function retainedObservation(observation) {
   };
 }
 
+export function bookJournalObservation(entry) {
+  const book=safeId(entry?.bookId), content=safeId(entry?.contentId);
+  if(!book||!content||entry.status==='simulated'||entry.source==='deterministic-regression')return null;
+  const labels={draft:'brouillon','awaiting-approval':'en attente de validation','awaiting-confirmation':'en attente de preuve',scheduled:'programmé',published:'publié',failed:'échoué'};
+  if(!labels[entry.status])return null;
+  let status=labels[entry.status];
+  const post=safeId(entry.postId);
+  if(['published','scheduled'].includes(entry.status)&&(!post||(entry.status==='published'&&!/^https:\/\//.test(entry.postUrl??''))))status='en attente de preuve';
+  const metrics=Object.entries(entry.metrics??{}).filter(([,value])=>typeof value==='number'&&Number.isFinite(value)&&value>=0).map(([key,value])=>key+' '+value);
+  return {key:['book-campaign',book,content,status,post,entry.checkedAt,...metrics],
+    text:'Campagne livre · '+book+' · '+status+' · canal '+(safeId(entry.channel)??'à vérifier')+
+      (metrics.length?' · '+metrics.join(', '):' · mesures indisponibles')+'. Ventes KDP suivies séparément ; aucune attribution présumée.',
+    ...(status==='publié'&&/^https:\/\//.test(entry.postUrl??'')?{url:entry.postUrl}:{})};
+}
+
 async function main() {
   const token = process.env.NOTION_API_KEY;
   const page = process.env.GERARD_NOTION_MEMORY_PAGE_ID;
@@ -72,6 +88,15 @@ async function main() {
     if (!retained) continue;
     const id = createHash("sha256").update(JSON.stringify(retained.key)).digest("hex").slice(0, 20);
     if (!seen.has(id)) candidates.set(id, retained);
+  }
+  let bookJournal={entries:[]};
+  try {bookJournal=JSON.parse(await readFile(new URL('gerard-book-campaign-journal.json',garden),'utf8'));}
+  catch(error){if(error.code!=='ENOENT')throw error;}
+  for(const entry of bookJournal.entries??[]) {
+    const retained=bookJournalObservation(entry);
+    if(!retained)continue;
+    const id=createHash('sha256').update(JSON.stringify(retained.key)).digest('hex').slice(0,20);
+    if(!seen.has(id))candidates.set(id,retained);
   }
   if (!candidates.size) {
     console.log(JSON.stringify({ event: "gerard.notion-memory", status: "no-new-confirmed-outcome" }));
@@ -111,4 +136,4 @@ async function main() {
   }
 }
 
-await main();
+if(process.argv[1]===fileURLToPath(import.meta.url))await main();
