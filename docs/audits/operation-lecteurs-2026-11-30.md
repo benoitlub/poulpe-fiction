@@ -4,7 +4,7 @@ Les corrections sont proposées dans trois branches `fix/operation-lecteurs-2026
 
 ## Sources et portée des conclusions
 
-Le PDF **Opération Lecteurs — rapport technique et plan de conquête** de Claude et les fichiers `publisher-centralize-endpoints.patch` et `poulpe-remove-render.patch` ne sont pas joints ni retrouvés dans les dépôts, le système de fichiers ou les recherches Drive disponibles. Leur ajout a été demandé. Ce rapport vérifie directement le code et les sources accessibles ; il ne certifie pas avoir lu le PDF ou appliqué ses patchs.
+Le rapport **Opération Lecteurs — rapport technique et plan de conquête** de Claude a maintenant été lu dans ses versions Markdown et PDF (huit pages), ainsi que les deux patchs fournis par l'auteur après la première livraison. Ils étaient absents lors de l'ouverture des PR ; les corrections initiales avaient donc été reconstruites depuis le code. Leur confrontation est détaillée ci-dessous. Les patchs complets ne s'appliquent plus tels quels, car les mêmes fichiers ont déjà été corrigés ; aucun `git am` intégral n'est revendiqué.
 
 Commits de départ inspectés :
 
@@ -15,6 +15,28 @@ Commits de départ inspectés :
 | Octopus | `5278ae4ed07d6a65ce4ddf0ed565757fef70d424` |
 
 La branche distante Publisher `chore/remove-render-dependencies` supprime seulement les 72 lignes de `render.yaml`. Elle ne corrige pas les défauts Render ni les callbacks. Le manifeste n'a pas été supprimé dans cette mission. Les défauts d'exécution corrigés sont ceux retrouvés dans le code actuel, avec conservation des Workers Cloudflare déjà utilisés.
+
+Les deux fiches Notion Kif & Molla et Les Vacances Interdites ont ensuite été mises au statut **Disponible**, mise en avant autorisée, sur instruction explicite de l'auteur. Le statut et l'angle de lancement périmés dans le corps de la fiche Kif & Molla ont été alignés. Ce sont les seules écritures Notion de cette mission ; aucune programmation n'a été modifiée. Les copies de catalogue des deux dépôts reprennent l'état enregistré, avec les dates de modification Notion du 30 novembre.
+
+### Confrontation du rapport et des patchs reçus
+
+| Élément fourni | Vérification et intégration |
+| --- | --- |
+| Rapport, A1 : centralisation et défauts Render | La PR Publisher centralise déjà ces mêmes consommateurs dans `config/endpoints.ts`, avec les URLs Cloudflare identiques au patch. La priorité existante de `PUBLISHER_URL` sur `PUBLISHER_WORKER_URL` est conservée et testée. |
+| Patch Publisher, second commit `9dfebaf` | Son refus explicite HTTP 503 en l'absence de callback n'était pas entièrement couvert par le premier correctif : l'erreur était générique HTTP 502. Le retour 503 est maintenant intégré pour un callback absent ou invalide, avant le démarrage de connexion, avec un test HTTP. Aucune URL de callback n'est inventée. |
+| Patch Poulpe, contrat de déploiement | Le changement de ses trois URLs dans `docs/garden-deployment-contract.md` a été appliqué directement depuis le patch avec `git apply --include=docs/garden-deployment-contract.md`. |
+| Patch Poulpe, UI et secours | Corrections équivalentes déjà présentes. Le secours conserve le vrai frontend Pages, plutôt que d'ouvrir le dépôt GitHub. `/gardener` a disparu ; le lien restant ouvre explicitement `/health`, endpoint API existant, sans prétendre fournir une interface Octopus. |
+| Rapport, A2 et A3 : deux livres codés en dur, sources et médias | Confirmé sur le commit de départ ; réparé par le catalogue, les médias approuvés et les tests décrits dans ce rapport. |
+| Rapport : Buffer, Metricool et Workers non vérifiés depuis l'environnement Claude | Limite de cet audit, pas preuve d'une panne. Les nouvelles lectures réelles et les runs GitHub documentés ci-dessous apportent des preuves supplémentaires. La liaison Notion propre à Publisher reste à prouver. |
+| Rapport, B1 : Kif en révision et Vacances sans mise en avant | C'était bien l'état des fiches lors de leur première lecture. L'instruction ultérieure de l'auteur remplace ces décisions : disponibles et autorisés à la promotion, avec contrôles indépendants de liens/médias conservés. |
+| Rapport : résultats sociaux, Ads et ventes | Les chiffres rapportés par Claude ne sont pas convertis en nouveaux relevés vérifiés ni en ventes attribuées. Aucun nouvel engagement financier. |
+
+Empreintes SHA-256 des pièces lues, conservées sans republier leur contenu intégral :
+
+- Rapport Markdown : `af2ce0dc91852ef6a107e2be1ed40b18f39d84a4d23deaf0c584483609df0fdd`.
+- Rapport PDF : `c46a8eae7d8a4ef77a75aeda3176f0caaa8b42634983c57f546ad126c9c97859`.
+- Patch Publisher : `92a5db7bbaf8237b138eb08156f4d293d51b8bc93b7f59fc30e11a145f39b683`.
+- Patch Poulpe : `f024c32527a9011906abe5d7b446df95b4e80dcc900816694d58862f4f544035`.
 
 ## Causes vérifiées et corrections
 
@@ -40,9 +62,9 @@ Les fiches Notion ont été réellement lues le 30 novembre avec le connecteur u
 | FLÛTE ET RE-FLÛTE ! | [Dossier V51](https://app.notion.com/p/419391197253818db8aec2cac86f991e), textes validés, publication non confirmée | Non | Couverture/photo approuvée absente ; destination et disponibilité commerciale non confirmées |
 | Neverland Ltd. — Volume 1 | Notion « Disponible », autorisé ; `B0GWHDTG6N` | Non | Couverture/photo approuvée hébergée absente |
 | Neverland Ltd. — Volume 2 | Notion « Disponible », autorisé ; `B0H4RP6T4V` | Non | Même blocage |
-| Les enquêtes approximatives de Kif & Molla | Notion « En révision », mise en avant cochée ; Kindle `B0H69ZMTK9` | Non | Révision et média absent ; ancien broché `B0HCDXP266` conservé comme correspondance historique à réconcilier |
+| Les enquêtes approximatives de Kif & Molla | Disponible et mise en avant autorisée, confirmé par l’auteur et enregistré dans Notion le 30 novembre ; Kindle `B0H69ZMTK9` | Non | Média absent ; ancien broché `B0HCDXP266` conservé comme correspondance historique à réconcilier |
 | La Feulette tachetée | Notion « Disponible », autorisé ; `B0GYSSLZX4` | Non | Média absent ; identité séparée de La crotte de nez magique |
-| Les Vacances Interdites | Notion « Disponible », **mise en avant désactivée** | Non | Décision auteur, média absent et ancien ASIN `B0HJNC4GQK` non confirmé par la fiche actuelle |
+| Les Vacances Interdites | Disponible et mise en avant autorisée, confirmé par l’auteur et enregistré dans Notion le 30 novembre | Non | Média absent et ancien ASIN `B0HJNC4GQK` non confirmé par la fiche actuelle |
 
 **Bilan : 2/8 prêts à la préparation éditoriale illustrée ; 0 nouvelle autorisation de diffusion ; 0 disponibilité Amazon indépendamment confirmée pendant cette mission.** Les six autres livres sont modélisés, leurs textes de secours et causes de blocage sont exploitables. Ils ne sont pas déclarés artificiellement éligibles.
 
@@ -70,12 +92,12 @@ Aucun workflow de production n'a été déclenché. Les runs consultés existaie
 | Suite | Avant | Après |
 | --- | --- | --- |
 | Poulpe `npm test` avec jq installé | 256 réussis | **270/270**, aucun ignoré |
-| Publisher API `pnpm --filter @workspace/api-server test` | 103 réussis dans le code inspecté | **105/105**, 25 fichiers |
+| Publisher API `pnpm --filter @workspace/api-server test` | 103 réussis dans le code inspecté | **106/106**, 25 fichiers |
 | Publisher Worker `npm test` | 177 réussis + 1 ignoré | **185 réussis + 1 ignoré**, 186 au total |
 | Octopus `npm test` | 40 réussis | **42/42** |
 | Scénarios entre dépôts | Deux simulations Metricool et une Buffer existantes | **4/4**, dont la nouvelle campagne littéraire en dryRun |
 
-Le total API constaté n'était pas le 104 annoncé dans le résumé de l'audit absent. Les résultats ci-dessus sont ceux des commandes exécutées, pas une reprise des chiffres rapportés.
+Le total API sur notre commit de départ était de 103, alors que le rapport Claude annonce 104 dans son environnement patché. Les deux tests de configuration et le test HTTP de callback ajoutés portent cette branche à 106. Les résultats ci-dessus sont ceux des commandes exécutées.
 
 `pnpm typecheck` de Publisher, `npm run typecheck` du Worker, ainsi que typecheck et build Octopus réussissent. `npm run typecheck` de Poulpe échoue : **211 diagnostics identiques** sur le commit de départ et la branche corrigée, principalement dépendances/alias Lovable et types mobiles préexistants. Aucun diagnostic nouveau n'a été observé ; ces erreurs ne sont pas masquées ou déclarées corrigées. Les contrôles de syntaxe shell et `git diff --check` passent.
 
@@ -113,9 +135,8 @@ Une nouvelle base Notion n'est pas nécessaire pour ce raccordement. Le schéma 
 
 ## Vérifications et décisions restantes
 
-- Joindre le PDF Claude et les deux patchs pour confrontation exacte avec ce travail.
 - Fournir les couvertures ou photographies réelles approuvées et leurs liens HTTPS durables pour les six livres concernés. Une approbation éditoriale et l'accessibilité du fichier sont deux contrôles distincts.
-- Confirmer que FLÛTE est effectivement commandable, son édition et sa destination exacte avant de valider la fiche. Réconcilier les éditions Kif & Molla. Respecter les décisions de révision et de retrait de promotion tant qu'elles ne sont pas modifiées par l'auteur.
+- Confirmer que FLÛTE est effectivement commandable, son édition et sa destination exacte avant de valider la fiche. Réconcilier les éditions Kif & Molla et la destination des Vacances Interdites. Les anciens blocages de révision et de mise en avant de ces deux livres sont levés sur instruction de l’auteur ; les contrôles de médias et de destinations restent actifs.
 - Faire revoir/fusionner les trois PR manuellement ; vérifier les liaisons existantes Notion/Publisher, le partage de la fiche et le résultat de la nouvelle route après déploiement autorisé. Aucun nouveau secret n'est créé ou demandé ici.
 - Valider explicitement les textes, médias, canaux et dates du pilote avant toute programmation. Cette mission ne comprend aucune permission implicite de diffusion.
 

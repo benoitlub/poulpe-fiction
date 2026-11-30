@@ -70,12 +70,22 @@ test('adding a complete reviewed book is a data change; forged links/media remai
  assert.equal(evaluate({...candidate,media:{url:'https://other.example/fake.jpg',official:true}}).status,'blocked');
  assert.equal(evaluate({...candidate,copy:{text:'New Book https://www.amazon.fr/dp/B0H4CN5MSH'}}).status,'blocked');
 });
-test('book inventory preserves author vetoes, revision status and the separate Crotte identity',()=>{
+test('book inventory reflects the author status correction while retaining independent quality controls',()=>{
  assert.equal(bookCatalogue.references.filter(book=>book.inScope).length,8);
  assert.equal(bookCatalogue.references.filter(book=>catalogueIssues(book).length===0).length,2);
  assert.ok(catalogueIssues(canonicalBook('crotte-de-nez-magique')).includes('BOOK_OUTSIDE_CAMPAIGN'));
- assert.ok(catalogueIssues(canonicalBook('kif-et-molla')).includes('AVAILABILITY_UNCONFIRMED'));
- assert.ok(catalogueIssues(canonicalBook('vacances-interdites')).includes('OWNER_VETO_OR_REVIEW_REQUIRED'));
+ assert.equal(canonicalBook('kiff-et-molla').id,'kif-et-molla');
+ for(const id of ['kif-et-molla','vacances-interdites']) {
+  const book=canonicalBook(id);const issues=catalogueIssues(book);
+  assert.equal(book.availability.status,'available');assert.equal(book.editorial.allowPromotion,true);
+  assert.ok(!issues.includes('AVAILABILITY_UNCONFIRMED'));assert.ok(!issues.includes('OWNER_VETO_OR_REVIEW_REQUIRED'));
+  assert.ok(issues.includes('APPROVED_MEDIA_REQUIRED'));
+  const revised=structuredClone(book);revised.availability.status='in-revision';
+  assert.ok(catalogueIssues(revised).includes('AVAILABILITY_UNCONFIRMED'));
+  const withdrawn=structuredClone(book);withdrawn.editorial.allowPromotion=false;
+  assert.ok(catalogueIssues(withdrawn).includes('OWNER_VETO_OR_REVIEW_REQUIRED'));
+ }
+ assert.ok(catalogueIssues(canonicalBook('vacances-interdites')).includes('DESTINATION_UNVERIFIED'));
 });
 test('media hierarchy uses an approved photo then connector-authorized text; mandatory media defers only that book',()=>{
  const book=structuredClone(terra);book.media.photos=[{url:'https://fixture.example/photo.jpg',approved:true}];

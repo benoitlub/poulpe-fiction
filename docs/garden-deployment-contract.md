@@ -10,9 +10,9 @@ The production service base URLs are resolved only from `runtime-config.js`.
 
 Production URLs:
 
-- Octopus API: `https://octopus-engine.onrender.com`
-- Publisher API: `https://blacklace-publisher-api.onrender.com`
-- Publisher frontend: `https://blacklace-publisher.onrender.com`
+- Octopus API: `https://octopus-engine-app.benoitlubert.workers.dev`
+- Publisher API: `https://blacklace-publisher-worker.benoitlubert.workers.dev`
+- Publisher frontend: `https://benoitlub.github.io/blacklace-publisher-ai/`
 
 Production ignores browser API overrides. Stale keys are removed by the runtime-config migration.
 
