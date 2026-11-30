@@ -1195,13 +1195,13 @@
       "privateContent": true
     },
     {
-      "harvestId": "gerard-cultivate-1796031889004-harvest",
-      "harvestedAt": "2026-11-30T09:45:06.776Z",
-      "seedId": "yael-prospection",
-      "parcelId": "project-yael-prospection",
-      "capability": "copy.generate",
       "route": "octopus->publisher-adapter",
       "state": "ready-to-offer",
+      "seedId": "yael-prospection",
+      "parcelId": "project-yael-prospection",
+      "harvestId": "gerard-cultivate-1796031889004-harvest",
+      "capability": "copy.generate",
+      "harvestedAt": "2026-11-30T09:45:06.776Z",
       "privateContent": true
     }
   ]
