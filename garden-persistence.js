@@ -124,7 +124,7 @@
     try {
       return global.PoulpeRuntimeConfig.urls.publisherFrontend.replace(/\/$/, "");
     } catch (_) {
-      return "https://blacklace-publisher-web.onrender.com";
+      return "https://benoitlub.github.io/blacklace-publisher-ai";
     }
   }
 

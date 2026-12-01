@@ -1,0 +1,34 @@
+{
+  "status": "proposal-only",
+  "created": false,
+  "requiresExplicitApprovalBeforeCreation": true,
+  "existingStorage": "private PostgreSQL runtime + existing configured Notion memory page",
+  "proposedNotionProperties": {
+    "Content ID": "title",
+    "Book ID": "rich_text",
+    "Date": "date",
+    "Channel": "rich_text",
+    "Status": {
+      "select": [
+        "draft",
+        "awaiting-approval",
+        "awaiting-confirmation",
+        "scheduled",
+        "published",
+        "failed",
+        "simulated"
+      ]
+    },
+    "Post ID": "rich_text",
+    "Post URL": "url",
+    "Media URL": "url",
+    "Reach": "number (nullable)",
+    "Interactions": "number (nullable)",
+    "Clicks": "number (nullable)",
+    "Errors": "rich_text",
+    "Source": "rich_text",
+    "Verified at": "date"
+  },
+  "kdpObservations": "Separate observations with book/date/source/verification; no automatic post attribution",
+  "unknownMeasurements": null
+}

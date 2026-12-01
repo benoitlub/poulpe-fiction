@@ -159,9 +159,10 @@
   }
 
   function renderLocalTechnique() {
-    const publisherWeb = "https://blacklace-publisher-web.onrender.com";
-    const publisherApi = global.PUBLISHER_API_URL || localStorage.getItem("PUBLISHER_API_URL") || "https://blacklace-publisher-api.onrender.com";
-    return `<section class="journey-card"><p class="eyebrow">Réglages secondaires</p><h3>Autorisations et diagnostic</h3></section><section class="shell-grid"><a class="shell-card shell-link" href="${publisherWeb}/local-technique" target="_blank" rel="noreferrer"><h3>Publisher · Local technique</h3></a><a class="shell-card shell-link" href="https://octopus-engine.onrender.com/gardener" target="_blank" rel="noreferrer"><h3>Octopus Engine</h3></a><article class="shell-card"><h3>${esc(publisherApi)}</h3></article></section>`;
+    const publisherWeb = global.PoulpeRuntimeConfig?.urls.publisherFrontend || "https://benoitlub.github.io/blacklace-publisher-ai";
+    const publisherApi = global.PoulpeRuntimeConfig?.urls.publisherApi || global.PUBLISHER_API_URL || "https://blacklace-publisher-worker.benoitlubert.workers.dev";
+    const octopusApi = global.PoulpeRuntimeConfig?.urls.octopusApi || "https://octopus-engine-app.benoitlubert.workers.dev";
+    return `<section class="journey-card"><p class="eyebrow">Réglages secondaires</p><h3>Autorisations et diagnostic</h3></section><section class="shell-grid"><a class="shell-card shell-link" href="${publisherWeb}/local-technique" target="_blank" rel="noreferrer"><h3>Publisher · Local technique</h3></a><a class="shell-card shell-link" href="${octopusApi}/health" target="_blank" rel="noreferrer"><h3>Octopus Engine</h3></a><article class="shell-card"><h3>${esc(publisherApi)}</h3></article></section>`;
   }
 
   function renderClientHome(data) {
@@ -193,7 +194,7 @@
   function bindActions() {
     document.getElementById("journeyPrepare")?.addEventListener("click", () => { setActiveView("garden"); setTimeout(() => document.querySelector(".greenhouse, .garden-primary")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); });
     document.getElementById("journeyLaunch")?.addEventListener("click", async () => { const button = document.getElementById("journeyLaunch"); if (button) { button.disabled = true; button.textContent = "🐙 Départ en cours…"; } const draft = global.AdventureDraft?.load?.(); await global.DepartureController?.depart?.(draft?.curiosity?.id, button); setTimeout(mount, 100); });
-    document.getElementById("journeyPublisher")?.addEventListener("click", () => window.open("https://blacklace-publisher-web.onrender.com/local-technique", "_blank", "noopener,noreferrer"));
+    document.getElementById("journeyPublisher")?.addEventListener("click", () => window.open(global.PoulpeRuntimeConfig?.urls.publisherFrontend || "https://benoitlub.github.io/blacklace-publisher-ai", "_blank", "noopener,noreferrer"));
     document.getElementById("journeyRefresh")?.addEventListener("click", () => { global.GardenRuntime?.refresh?.(); setTimeout(mount, 300); });
 
     document.getElementById("parcelCreateForm")?.addEventListener("submit", async (event) => {

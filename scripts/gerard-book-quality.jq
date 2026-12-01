@@ -1,29 +1,31 @@
-(.title // "" | ascii_downcase) as $title
-| (.copy.text // "" | ascii_downcase) as $text
+. as $candidate
+| ($ARGS.named.catalogue // {references:[]}) as $catalogue
 | (.seedId // "") as $seed
-| (if $seed == "gerard-et-gerard" then "https://www.amazon.fr/dp/B0H68811RL" elif $seed == "terra" then "https://www.amazon.fr/dp/B0H4CN5MSH" else null end) as $canonicalDestination
-| ((($title | length) > 3 and ($text | contains($title)))
-   or ($seed == "gerard-et-gerard" and ($text | contains("gérard")))
-   or ($seed == "terra" and ($text | contains("terra")))
-   # The verified, seed-specific book link identifies the work even with a creative hook.
-   or ($canonicalDestination != null and ((.copy.text // "") | contains($canonicalDestination)))) as $matchingBook
-| ((if $seed == "la-feulette-tachetee" or ($title | contains("feulette")) then ["crotte de nez magique"]
-     elif $seed == "la-crotte-de-nez-magique" or ($title | contains("crotte de nez magique")) then ["feulette tachetée"]
-     else [] end) | map(select(. as $other | $text | contains($other)))) as $crossWorkMentions
-| .editorialQuality = {
-    kind: "book",
-    crossWorkMentions: $crossWorkMentions,
-    officialCover: (if .media.official == true then .media.url else null end),
-    verifiedDestination: ((.copy.text // "") | ([scan("https://www\\.amazon\\.fr/dp/[A-Za-z0-9]+")][0] // null)),
-    status: (if ($crossWorkMentions | length) == 0 and (.media.official == true) and ((.media.url // "") | test("^https://"))
-                  and $matchingBook
-                  and ($text | test("https://www\\.amazon\\.fr/dp/[A-Za-z0-9]+"))
-                  and ($canonicalDestination == null or ((.copy.text // "") | contains($canonicalDestination)))
-             then "complete" else "incomplete" end)
-  }
-| if .editorialQuality.status != "complete" then
-    .status = "blocked"
-    | .reason = "book-editorial-metadata-incomplete"
-    | .action = "do-not-schedule"
-    | .delivery = {status: "not-attempted", publishingEnabled: false}
-  else . end
+| (.title // "" | ascii_downcase) as $title
+| (.copy.text // "") as $copy
+| ($copy | ascii_downcase) as $text
+| ([$catalogue.references[] | select(.seedId == $seed or (.aliases | index($seed)) != null or (.title | ascii_downcase) == $title)][0] // null) as $book
+| ($book.url // null) as $destination
+| ([$copy | scan("https?://[^\\s<>]+")]) as $urls
+| ([$book.rules.forbiddenMentions[]? | select(. as $term | $text | contains($term | ascii_downcase))]) as $forbidden
+| ([$book.media.cover, $book.media.photos[]?] | map(select(.approved == true and ((.url // "") | startswith("https://")))) | map(.url)) as $approvedMedia
+| ((.media.url // null) as $url | $url != null and ($approvedMedia | index($url)) != null and (.media.official == true or .media.approved == true)) as $matchingMedia
+| ((.compatibleNetworks // ["instagram"]) == ["facebook"] and .transport.textOnlyVerified == true and (.media.url // null) == null) as $textOnly
+| (($book.rules.approvedCopyOnly != true) or ([$book.fallbacks[]? | select(.approved == true) | .text, ($book.title+"\n\n"+.text+"\n\n"+$book.url)] | index($copy)) != null) as $approvedCopy
+| ([if $book == null then "BOOK_NOT_IN_CATALOG" else empty end,
+    if $book != null and ($book.inScope != true or $book.editorial.approved != true or $book.editorial.allowPromotion != true) then "OWNER_VETO_OR_REVIEW_REQUIRED" else empty end,
+    if ($book.summary // "") == "" or ($book.editorialAngle // "") == "" then "EDITORIAL_METADATA_MISSING" else empty end,
+    if $book.availability.status != "available" then "AVAILABILITY_UNCONFIRMED" else empty end,
+    if $book.verifiedMapping != true or $destination == null or $urls != [$destination] then "DESTINATION_UNVERIFIED_OR_MISMATCHED" else empty end,
+    if ($matchingMedia or $textOnly) | not then "APPROVED_MEDIA_REQUIRED" else empty end,
+    if ($forbidden | length) > 0 then "EDITORIAL_RULE_VIOLATION" else empty end,
+    if $approvedCopy | not then "UNREVIEWED_COPY" else empty end]) as $issues
+| .editorialQuality = {kind:"book",catalogueVersion:$catalogue.version,issues:$issues,
+    crossWorkMentions:$forbidden,officialCover:(if $matchingMedia then .media.url else null end),
+    verifiedDestination:(if $destination != null and $urls == [$destination] and $book.verifiedMapping == true then $destination else null end),
+    status:(if ($issues | length) == 0 then "complete" else "incomplete" end)}
+| if ($issues | length) > 0 then
+    .status="blocked" | .reason="book-editorial-metadata-incomplete" | .action="do-not-schedule"
+    | .delivery={status:"not-attempted",publishingEnabled:false}
+  else .authorizationPolicy = (.authorizationPolicy // {externalAction:"requires-human-approval"})
+    | .approval = (.approval // {status:"pending"}) end

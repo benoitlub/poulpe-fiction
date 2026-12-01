@@ -207,12 +207,19 @@ jobs:
             echo "Not an eligible Buffer book draft; skipped."
             exit 0
           fi
+          # A book review is not an authorization to write to a social provider.
+          if jq -e '.humanVeto == true or .approval.status == "rejected" or .authorizationPolicy.externalAction == "requires-human-approval"' garden/next-social-publication.json >/dev/null; then
+            jq '.action="hold-for-human-approval" | .delivery={status:"awaiting-approval",reason:"HUMAN_PUBLICATION_VETO",publishingEnabled:false}' garden/next-social-publication.json > /tmp/gerard-book-held.json
+            mv /tmp/gerard-book-held.json garden/next-social-publication.json
+            echo "Book retained locally: explicit owner validation is required. No provider write."
+            exit 0
+          fi
           # Never autopublish an expressly withheld creative revision.
           AUTO_PUBLISH=false
           if [ "$GERARD_BUFFER_AUTO_PUBLISH_ENABLED" = "true" ] && [ "$(jq -r '.seedId' garden/next-social-publication.json)" != "420-dice" ]; then
             AUTO_PUBLISH=true
           fi
-          jq -c --argjson publish "$AUTO_PUBLISH" '{harvestId,seedId,title,text:.copy.text,mediaUrl:.media.url,publish:$publish}' garden/next-social-publication.json > /tmp/gerard-buffer-request.json
+          jq -c --argjson publish "$AUTO_PUBLISH" '{harvestId,seedId,title,text:.copy.text,mediaUrl:.media.url,publish:$publish,humanVeto,approval,authorizationPolicy}' garden/next-social-publication.json > /tmp/gerard-buffer-request.json
           HTTP_STATUS="$(curl --silent --show-error --output /tmp/gerard-buffer-draft-response.json --write-out '%{http_code}' --max-time 25 -X POST "$PUBLISHER_URL/api/social/transports/buffer/book-draft" -H "Authorization: Bearer $BUFFER_DRAFT_WRITE_TOKEN" -H "Content-Type: application/json" --data-binary @/tmp/gerard-buffer-request.json)" || HTTP_STATUS="000"
           if [ "$HTTP_STATUS" = "200" ] && [ "$AUTO_PUBLISH" = "true" ] && jq -e '((.status == "confirmed-scheduled" and .scheduled == true) or (.status == "confirmed-published" and .published == true)) and .publishingEnabled == true and (.postId | type == "string")' /tmp/gerard-buffer-draft-response.json >/dev/null 2>&1; then
             jq --slurpfile response /tmp/gerard-buffer-draft-response.json '.action="buffer-publication-confirmed" | .delivery={status:$response[0].status,kind:"buffer-publication",postId:$response[0].postId,providerStatus:$response[0].providerStatus,publicationDate:($response[0].publicationDate // null),publishingEnabled:true}' garden/next-social-publication.json > /tmp/gerard-buffer-result.json

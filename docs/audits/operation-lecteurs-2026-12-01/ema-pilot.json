@@ -1,0 +1,181 @@
+{
+  "contract": "operation-lecteurs-pilot-v1",
+  "bookId": "flute-et-reflute",
+  "publishingEnabled": false,
+  "source": {
+    "url": "https://app.notion.com/p/419391197253818db8aec2cac86f991e",
+    "pageId": "419391197253818db8aec2cac86f991e",
+    "lastEditedAt": "2026-12-01T17:01:46.031Z",
+    "checkedAt": "2026-12-01",
+    "reader": "chatgpt-notion-connector"
+  },
+  "commercialAvailabilityVerified": false,
+  "posts": [
+    {
+      "contentId": "lecteurs-flute-et-reflute-hook-v1",
+      "angle": "hook",
+      "text": "FLÛTE ET RE-FLÛTE ! — L'art de provoquer l'imprévu\n\nLe monde était parfait. Puis Ema a éternué. 🤧\n\nDans un futur où les IA prévoient presque tout, Ema, une femme attachante et maladroite, remet de l'imprévu dans une société trop parfaite. Une comédie de science-fiction tendre et décalée, où les petites catastrophes prennent de grandes proportions.",
+      "status": "awaiting-approval",
+      "media": {
+        "kind": "official-cover",
+        "url": "https://raw.githubusercontent.com/benoitlub/poulpe-fiction/main/assets-import/books/flute-et-re-flute.jpg"
+      },
+      "destination": null,
+      "destinationCandidate": "https://amzn.eu/d/0bt1OSA2",
+      "network": "instagram",
+      "suggestedDayOffset": 0,
+      "blockers": [
+        "AVAILABILITY_UNCONFIRMED",
+        "DESTINATION_UNVERIFIED",
+        "COPY_REQUIRES_HUMAN_REVIEW"
+      ],
+      "approval": {
+        "status": "pending"
+      },
+      "humanVeto": false,
+      "authorizationPolicy": {
+        "externalAction": "requires-human-approval"
+      },
+      "dryRun": true
+    },
+    {
+      "contentId": "lecteurs-flute-et-reflute-author-library-v1",
+      "angle": "author-library",
+      "text": "FLÛTE ET RE-FLÛTE ! — L'art de provoquer l'imprévu\n\nJ'ai passé des années à inventer des mondes. Maintenant, j'aimerais y inviter quelques lecteurs.\n\nParmi ces livres, FLÛTE ET RE-FLÛTE ! ouvre une porte sur un futur un peu trop parfait, avec Ema et Cata R6. Quel univers auriez-vous envie de découvrir en premier ?",
+      "status": "awaiting-approval",
+      "media": null,
+      "destination": null,
+      "destinationCandidate": "https://amzn.eu/d/0bt1OSA2",
+      "network": "author-text-channel-to-verify",
+      "suggestedDayOffset": 7,
+      "blockers": [
+        "AVAILABILITY_UNCONFIRMED",
+        "DESTINATION_UNVERIFIED",
+        "COPY_REQUIRES_HUMAN_REVIEW",
+        "APPROVED_LIBRARY_PHOTO_REQUIRED"
+      ],
+      "approval": {
+        "status": "pending"
+      },
+      "humanVeto": false,
+      "authorizationPolicy": {
+        "externalAction": "requires-human-approval"
+      },
+      "dryRun": true
+    },
+    {
+      "contentId": "lecteurs-flute-et-reflute-right-to-mistakes-v1",
+      "angle": "right-to-mistakes",
+      "text": "FLÛTE ET RE-FLÛTE ! — L'art de provoquer l'imprévu\n\nEt si nos plus belles découvertes naissaient de nos erreurs ?\n\nDans FLÛTE ET RE-FLÛTE !, tout est prévu, sécurisé et parfaitement ennuyeux. Jusqu'à ce qu'Ema provoque une chaîne de petits incidents.\n\nEt vous, quelle maladresse a déjà débouché sur une belle surprise ?",
+      "status": "awaiting-approval",
+      "media": null,
+      "destination": null,
+      "destinationCandidate": "https://amzn.eu/d/0bt1OSA2",
+      "network": "author-text-channel-to-verify",
+      "suggestedDayOffset": 14,
+      "blockers": [
+        "AVAILABILITY_UNCONFIRMED",
+        "DESTINATION_UNVERIFIED",
+        "COPY_REQUIRES_HUMAN_REVIEW",
+        "AUTHOR_TEXT_CHANNEL_OR_BOOK_PHOTO_REQUIRED"
+      ],
+      "approval": {
+        "status": "pending"
+      },
+      "humanVeto": false,
+      "authorizationPolicy": {
+        "externalAction": "requires-human-approval"
+      },
+      "dryRun": true
+    }
+  ],
+  "simulation": true,
+  "journal": {
+    "entries": [
+      {
+        "bookId": "flute-et-reflute",
+        "contentId": "lecteurs-flute-et-reflute-hook-v1",
+        "date": "2026-12-01T17:33:46.263Z",
+        "channel": "instagram",
+        "status": "simulated",
+        "postId": null,
+        "postUrl": null,
+        "publicationDate": null,
+        "media": {
+          "kind": "official-cover",
+          "url": "https://raw.githubusercontent.com/benoitlub/poulpe-fiction/main/assets-import/books/flute-et-re-flute.jpg"
+        },
+        "metrics": {
+          "reach": null,
+          "interactions": null,
+          "clicks": null
+        },
+        "kdp": {
+          "sales": null,
+          "royalties": null,
+          "source": null,
+          "checkedAt": null,
+          "attribution": "not-established"
+        },
+        "errors": [],
+        "source": "deterministic-regression",
+        "checkedAt": null
+      },
+      {
+        "bookId": "flute-et-reflute",
+        "contentId": "lecteurs-flute-et-reflute-author-library-v1",
+        "date": "2026-12-01T17:33:46.264Z",
+        "channel": "author-text-channel-to-verify",
+        "status": "simulated",
+        "postId": null,
+        "postUrl": null,
+        "publicationDate": null,
+        "media": null,
+        "metrics": {
+          "reach": null,
+          "interactions": null,
+          "clicks": null
+        },
+        "kdp": {
+          "sales": null,
+          "royalties": null,
+          "source": null,
+          "checkedAt": null,
+          "attribution": "not-established"
+        },
+        "errors": [],
+        "source": "deterministic-regression",
+        "checkedAt": null
+      },
+      {
+        "bookId": "flute-et-reflute",
+        "contentId": "lecteurs-flute-et-reflute-right-to-mistakes-v1",
+        "date": "2026-12-01T17:33:46.264Z",
+        "channel": "author-text-channel-to-verify",
+        "status": "simulated",
+        "postId": null,
+        "postUrl": null,
+        "publicationDate": null,
+        "media": null,
+        "metrics": {
+          "reach": null,
+          "interactions": null,
+          "clicks": null
+        },
+        "kdp": {
+          "sales": null,
+          "royalties": null,
+          "source": null,
+          "checkedAt": null,
+          "attribution": "not-established"
+        },
+        "errors": [],
+        "source": "deterministic-regression",
+        "checkedAt": null
+      }
+    ],
+    "contract": "gerard-book-campaign-journal-v1"
+  },
+  "externalPublicationCalls": 0,
+  "paidGenerationCalls": 0
+}

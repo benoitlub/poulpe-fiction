@@ -22,7 +22,7 @@
     // production endpoints — verified live: GET /api/health returns
     // {"status":"ok","service":"blacklace-publisher-worker"}.
     publisherApi: normalizeUrl(global.PUBLISHER_API_URL) || storedPublisherApi || "https://blacklace-publisher-worker.benoitlubert.workers.dev",
-    publisherFrontend: "https://github.com/benoitlub/blacklace-publisher-ai",
+    publisherFrontend: "https://benoitlub.github.io/blacklace-publisher-ai",
     githubRuntime: "",
     gardenFeed: ""
   };

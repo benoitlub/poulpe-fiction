@@ -215,7 +215,7 @@ if [ "$HTTP_STATUS" = "200" ]; then
     # Always return exactly one JSON document. A failed jq capture()
     # previously emitted zero bytes while exiting 0; this erased
     # Gerard's package and prevented both delivery and learning.
-    if jq -f scripts/gerard-book-quality.jq garden/next-social-publication.json > /tmp/gerard-book-quality.json \
+    if jq --argjson catalogue "$(cat garden/book-catalog.json)" -f scripts/gerard-book-quality.jq garden/next-social-publication.json > /tmp/gerard-book-quality.json \
        && jq -e 'type == "object" and (.harvestId | type == "string") and (.editorialQuality | type == "object")' /tmp/gerard-book-quality.json >/dev/null; then
       mv /tmp/gerard-book-quality.json garden/next-social-publication.json
     else
