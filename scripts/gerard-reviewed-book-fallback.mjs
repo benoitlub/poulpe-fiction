@@ -4,6 +4,13 @@ import { pathToFileURL } from 'node:url';
 
 const BOOKS = [
   {
+    seedId: 'flute-et-re-flute', title: 'FLÛTE ET RE-FLÛTE !',
+    recoveryId: 'gerard-reviewed-flute-et-re-flute-20261201',
+    source: 'https://amzn.eu/d/04mModzU',
+    mediaUrl: 'https://raw.githubusercontent.com/benoitlub/poulpe-fiction/main/assets-import/books/flute-et-re-flute.jpg',
+    text: 'Le monde était parfait. Puis Ema a éternué.\n\nDans une société qui a tout prévu, une seule gaffe suffit à rendre l’imprévu contagieux. FLÛTE ET RE-FLÛTE !, un roman de science-fiction drôle et tendre de Benoît Lubert.\n\n📖 https://amzn.eu/d/04mModzU',
+  },
+  {
     seedId: 'terra', title: 'TERRA',
     source: 'https://app.notion.com/p/TERRA-38739119725381d68ecefd85494ebd6e',
     mediaUrl: 'https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/terra/1000045325.jpg',
@@ -19,13 +26,15 @@ const BOOKS = [
 const confirmed = item => ['confirmed-scheduled', 'confirmed-published'].includes(item?.status) &&
   typeof item.postId === 'string' && Boolean(item.postId.trim());
 
+const recoveryId = book => book.recoveryId ?? `gerard-reviewed-${book.seedId}-20261123`;
+
 export function reviewedBookCandidate(history = []) {
   const book = BOOKS.find(book => !history.some(item => confirmed(item) &&
-    (item.harvestId === `gerard-reviewed-${book.seedId}-20261123` ||
+    (item.harvestId === recoveryId(book) ||
       (item.copyText === book.text && item.mediaUrl === book.mediaUrl))));
   if (!book) return null;
   return {
-    status: 'ready', harvestId: `gerard-reviewed-${book.seedId}-20261123`,
+    status: 'ready', harvestId: recoveryId(book),
     seedId: book.seedId, title: book.title,
     copy: {text: book.text, strategy: 'reviewed-book-recovery'},
     media: {url: book.mediaUrl, direct: true, official: true},
