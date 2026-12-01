@@ -440,6 +440,25 @@ jq --slurpfile history /tmp/gerard-decision-history-before.json '
   | .nextAction = .deliberation.chosen.test
 ' garden/gerard-decision-explanation.json > /tmp/gerard-deliberation.json
 mv /tmp/gerard-deliberation.json garden/gerard-decision-explanation.json
+# Surface Publisher's pilot as evidence for deliberation, without replacing the selected candidate.
+CASE_STUDY="$(curl --fail --silent --max-time 8 \
+  'https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/knowledge-packs/case-studies/terra-tiktok.json' || true)"
+if printf '%s' "$CASE_STUDY" | jq -e '
+  .contract == "publisher-case-study-v1" and .id == "terra-tiktok" and .seedId == "terra"
+  and .status == "verified-media" and .publicationEnabled == false
+  and .destination.brandId == "7653100" and .destination.network == "tiktok"
+  and .media.contentType == "video/mp4"
+  and .media.url == "https://blacklace-publisher-worker.benoitlubert.workers.dev/media/books/terra/teaser.mp4"
+  and (.media.sha256 | test("^[0-9a-f]{64}$"))
+' >/dev/null 2>&1 && [ -n "$CASE_STUDY" ]; then
+  printf '%s' "$CASE_STUDY" | jq --slurpfile decision garden/gerard-decision-explanation.json '
+    $decision[0] + {publisherCaseStudy: .}
+  ' > /tmp/gerard-case-study.json
+  mv /tmp/gerard-case-study.json garden/gerard-decision-explanation.json
+  echo "Publisher case study received: terra-tiktok (advisory)."
+else
+  echo "Publisher case study unavailable or invalid."
+fi
 jq --slurpfile current garden/gerard-decision-explanation.json '
   ((if type == "array" then . else [] end) + [$current[0]])[-100:]
 ' /tmp/gerard-decision-history-before.json > garden/gerard-decision-history.json
