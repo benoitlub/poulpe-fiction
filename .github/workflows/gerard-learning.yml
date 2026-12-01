@@ -2,7 +2,7 @@ name: Gérard · Apprentissage et mémoire
 
 on:
   schedule:
-    - cron: '57 */3 * * *'
+    - cron: '57 * * * *'
   workflow_dispatch:
 
 jobs:
