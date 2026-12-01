@@ -1,11 +1,11 @@
 export const roles = Object.freeze({
-  cueilleur: "Cueilleur",
-  tresseur: "Tresseur",
-  enlumineur: "Enlumineur",
-  passeur: "Passeur",
-  greffeur: "Greffeur",
-  jardinier: "Jardinier de fond",
-  semeur: "Semeur",
+  cueilleur: "Veille et recherche",
+  tresseur: "Rédaction",
+  enlumineur: "Visuels et vidéo",
+  passeur: "Transfert de données",
+  greffeur: "Maintenance technique",
+  jardinier: "Tri et archivage",
+  semeur: "Publications",
 });
 export const statuses = Object.freeze({
   queued: "En attente",

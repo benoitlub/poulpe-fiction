@@ -8,6 +8,7 @@ import { ROLE_VISUALS } from "@/garden-gege/roles";
 import type { Selection } from "@/components/garden/scene-model";
 import { configuredRealSource, demoSource } from "@/garden-gege/sources";
 import { useGarden } from "@/garden-gege/useGarden";
+import { MissionJournal, parisTime } from "@/components/garden/MissionJournal";
 import { useTentacleRuns } from "@/garden-gege/useTentacleRuns";
 
 export const Route = createFileRoute("/")({
@@ -73,11 +74,6 @@ export function Jardin() {
   const lastPublication = [...garden.events].reverse().find(
     (event) => event.status === "completed" && event.resultKind === "publication",
   );
-  const eventTime = (at?: string) => at
-    ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(at))
-    : "aucune trace";
-
-
   return (
     <main className={`fixed inset-0 overflow-hidden ${paused || reduced ? "garden-paused" : ""}`}>
       <div
@@ -127,7 +123,7 @@ export function Jardin() {
           </div>
         </div>
         <div className="pointer-events-auto flex gap-2">
-          <button className="garden-icon-btn" aria-label="Afficher l'activité" aria-expanded={activityOpen} onClick={() => { setActivityOpen(v => !v); setSettingsOpen(false); }}><Activity size={18} /></button>
+          <button className="garden-btn glass-panel" aria-label="Journal de bord" aria-expanded={activityOpen} onClick={() => { setActivityOpen(v => !v); setSettingsOpen(false); }}><Activity size={18} /> <span>Journal</span></button>
           <button className="garden-btn glass-panel" aria-pressed={supervision} onClick={() => { setSupervision((v) => !v); setSelection(null); }}>
             <LayoutList size={16} /> <span className="hidden sm:inline">Superviser</span>
           </button>
@@ -167,16 +163,17 @@ export function Jardin() {
         </aside>
       )}
       {activityOpen && (
-        <aside className="pointer-events-auto absolute left-2 right-2 top-20 z-30 max-h-[min(65dvh,520px)] overflow-y-auto rounded-xl md:left-auto md:right-5 md:top-24 md:w-[380px]" aria-label="Activité et tentacules">
-          <div className="flex justify-end px-2 pt-2"><button className="garden-icon-btn" aria-label="Fermer l'activité" onClick={() => setActivityOpen(false)}>×</button></div>
-            <div className="glass-panel pointer-events-auto mt-2 max-w-[min(92vw,340px)] px-3 py-2 text-xs leading-relaxed" aria-label="Dernières traces du jardin">
+        <aside className="pointer-events-auto absolute left-2 right-2 top-20 z-30 max-h-[min(65dvh,520px)] overflow-y-auto rounded-xl md:left-auto md:right-5 md:top-24 md:w-[460px]" aria-label="Journal de bord">
+          <div className="flex justify-end px-2 pt-2"><button className="garden-icon-btn" aria-label="Fermer le journal" onClick={() => setActivityOpen(false)}>×</button></div>
+            <MissionJournal garden={garden} />
+            <div className="glass-panel pointer-events-auto mt-2 px-3 py-2 text-xs leading-relaxed" aria-label="Dernières traces du jardin">
               <div className="font-semibold">Activité observée</div>
-              <div>Dernière trace : {eventTime(lastEvent?.timestamp)}</div>
-              <div>Dernière publication confirmée dans ce flux : {eventTime(lastPublication?.timestamp)}</div>
+              <div>Dernière trace : {parisTime(lastEvent?.timestamp)}</div>
+              <div>Dernière publication confirmée dans ce flux : {parisTime(lastPublication?.timestamp)}</div>
               <div className="text-muted-foreground">Source partielle · actualisation périodique · ne couvre pas tous les tentacules</div>
             </div>
             {!isDemo && (
-              <div className="glass-panel pointer-events-auto mt-2 max-w-[min(92vw,340px)] px-3 py-2 text-xs leading-relaxed" aria-label="Exécutions GitHub des tentacules">
+              <div className="glass-panel pointer-events-auto mt-2 px-3 py-2 text-xs leading-relaxed" aria-label="Exécutions GitHub des tentacules">
                 <div className="font-semibold">Tentacules · GitHub Actions</div>
                 {tentacles.length === 0 && <div>Lecture des exécutions…</div>}
                 {tentacles.map((run) => (
@@ -190,7 +187,7 @@ export function Jardin() {
                         run.conclusion === "success" ? "Terminé ✓" :
                         run.conclusion === "failure" ? "Échec" :
                         run.conclusion === "cancelled" ? "Annulé" : "Terminé"}
-                      {run.at ? ` · ${eventTime(run.at)}` : ""}
+                      {run.at ? ` · ${parisTime(run.at)}` : ""}
                       {run.url && <a href={run.url} target="_blank" rel="noopener noreferrer" className="ml-1 underline" aria-label={`Voir le run ${run.name}`}>Voir</a>}
                     </span>
                   </div>
@@ -217,7 +214,7 @@ export function Jardin() {
 
       {/* panels: right card on desktop, bottom sheet on mobile */}
       {(selection || supervision) && (
-        <div className="pointer-events-none absolute inset-x-2 bottom-2 h-[min(70dvh,680px)] min-h-0 md:inset-x-auto md:top-24 md:right-5 md:bottom-5 md:h-auto md:w-[380px]">
+        <div className="pointer-events-none absolute inset-x-2 bottom-2 h-[min(70dvh,680px)] min-h-0 md:inset-x-auto md:top-24 md:right-5 md:bottom-5 md:h-auto md:w-[460px]">
           {supervision ? (
             <Supervision missions={garden.missions} events={garden.events} onClose={() => setSupervision(false)} onPickRole={(role) => select({ kind: "role", role })} />
           ) : selection ? (
