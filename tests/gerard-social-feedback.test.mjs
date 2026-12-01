@@ -50,3 +50,24 @@ test("uncertified or malformed rows cannot become measured evidence", () => {
   assert.equal(result.seen, 0);
   assert.equal(result.added, 0);
 });
+
+test("editorial trials retain the first attributed snapshot in the 72–96 hour window", () => {
+  const trial = { key: "h|angle", seedId: "ema", harvestId: "h", hypothesis: "Une gaffe attire les lecteurs" };
+  const old = { pendingExperiments: [trial] };
+  const snapshot = {
+    status: "available", source: "metricool-connected-analytics",
+    checkedAt: "2026-12-04T12:00:00Z",
+    posts: [{
+      verified: true, harvestId: "h", network: "facebook", format: "image",
+      url: "https://facebook.com/example", date: "2026-12-01T12:00:00Z",
+      text: "Ema", metrics: { reach: 200, linkClicks: 4 },
+    }],
+  };
+  const { learning } = applyMetricoolFeedback(old, snapshot);
+  assert.equal(learning.editorialTrials[0].samples[0].clicksPerThousandReached, 20);
+  assert.equal(learning.editorialComparisons[0].status, "insufficient-evidence");
+  snapshot.posts[0].metrics.linkClicks = 9;
+  assert.deepEqual(applyMetricoolFeedback(learning, snapshot).learning.editorialTrials, learning.editorialTrials);
+  snapshot.checkedAt = "2026-12-04T11:59:59Z";
+  assert.deepEqual(applyMetricoolFeedback(old, snapshot).learning.editorialTrials, []);
+});
