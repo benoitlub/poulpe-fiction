@@ -4,16 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2026-12-01T23:32:51.051Z",
+  "lastRunAt": "2026-12-01T23:38:54.460Z",
   "lastSeedId": "flute-et-reflute",
   "lastCultivatedSeedId": "flute-et-reflute",
   "history": [
-    {
-      "at": "2026-11-26T03:35:04.561Z",
-      "mode": "cultivate",
-      "result": "failed",
-      "operationId": "gerard-cultivate-1795664102939"
-    },
     {
       "at": "2026-11-26T07:25:23.182Z",
       "mode": "symbiosis",
@@ -125,20 +119,17 @@
     {
       "at": "2026-12-01T23:32:51.051Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1796167957079",
-      "result": "failed"
+      "result": "failed",
+      "operationId": "gerard-cultivate-1796167957079"
+    },
+    {
+      "at": "2026-12-01T23:38:54.460Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1796168322641",
+      "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-15T22:02:24.608Z",
-      "mode": "cultivate",
-      "seedId": "onlyfeuch-agency",
-      "outcome": "ok",
-      "decision": "harvest-produced",
-      "parcelId": "onlyfeuch-agency",
-      "operationId": "gerard-cultivate-1794780126292"
-    },
     {
       "at": "2026-11-15T22:48:18.449Z",
       "mode": "symbiosis",
@@ -514,19 +505,28 @@
     },
     {
       "at": "2026-12-01T23:32:51.051Z",
-      "operationId": "gerard-cultivate-1796167957079",
+      "code": "text-context-too-large",
       "mode": "cultivate",
+      "seedId": "flute-et-reflute",
       "outcome": "failed",
       "decision": "harvest-failed",
-      "seedId": "flute-et-reflute",
       "parcelId": "flute-et-reflute",
-      "code": "text-context-too-large"
+      "operationId": "gerard-cultivate-1796167957079"
+    },
+    {
+      "at": "2026-12-01T23:38:54.460Z",
+      "operationId": "gerard-cultivate-1796168322641",
+      "mode": "cultivate",
+      "outcome": "ok",
+      "decision": "harvest-ready-to-offer",
+      "seedId": "flute-et-reflute",
+      "parcelId": "flute-et-reflute"
     }
   ],
   "lastResult": {
-    "status": "failed",
+    "status": "ok",
     "harvestMode": "garden-prepare-bag",
-    "operationId": "gerard-cultivate-1796167957079",
+    "operationId": "gerard-cultivate-1796168322641",
     "seedId": "flute-et-reflute",
     "parcelId": "flute-et-reflute",
     "phase": "knowledge",
@@ -539,12 +539,12 @@
     "delivery": {
       "mode": "propose-before-send"
     },
-    "decision": "harvest-failed",
+    "decision": "harvest-ready-to-offer",
     "octopus": {
       "status": "ok",
       "httpStatus": 200,
       "payload": {
-        "operationId": "gerard-cultivate-1796167957079-knowledge",
+        "operationId": "gerard-cultivate-1796168322641-knowledge",
         "status": "completed",
         "output": {
           "capability": "knowledge.search",
@@ -560,60 +560,71 @@
             "digestedItems": 3
           }
         },
-        "missionId": "gerard-cultivate-1796167957079-knowledge",
+        "missionId": "gerard-cultivate-1796168322641-knowledge",
         "contextId": "flute-et-reflute",
         "adapterId": "publisher",
         "lifecycle": {
-          "missionId": "gerard-cultivate-1796167957079-knowledge",
+          "missionId": "gerard-cultivate-1796168322641-knowledge",
           "state": "completed",
-          "createdAt": "2026-12-01T23:32:37.762Z",
-          "updatedAt": "2026-12-01T23:32:50.135Z"
+          "createdAt": "2026-12-01T23:38:42.677Z",
+          "updatedAt": "2026-12-01T23:38:52.350Z"
         }
       }
     },
     "harvest": {
-      "status": "failed",
+      "status": "ok",
       "httpStatus": 200,
       "payload": {
-        "operationId": "gerard-cultivate-1796167957079-harvest",
-        "status": "failed",
+        "operationId": "gerard-cultivate-1796168322641-harvest",
+        "status": "completed",
         "output": {
-          "capability": "copy.generate"
+          "capability": "copy.generate",
+          "producer": "google-gemini"
         },
-        "missionId": "gerard-cultivate-1796167957079-harvest",
+        "missionId": "gerard-cultivate-1796168322641-harvest",
         "contextId": "flute-et-reflute",
         "adapterId": "publisher-text",
         "lifecycle": {
-          "missionId": "gerard-cultivate-1796167957079-harvest",
-          "state": "failed",
-          "createdAt": "2026-12-01T23:32:50.918Z",
-          "updatedAt": "2026-12-01T23:32:51.049Z"
+          "missionId": "gerard-cultivate-1796168322641-harvest",
+          "state": "completed",
+          "createdAt": "2026-12-01T23:38:53.286Z",
+          "updatedAt": "2026-12-01T23:38:54.447Z"
         }
-      },
-      "provider": {
-        "code": "text-context-too-large",
-        "reason": "context-budget-exceeded"
       },
       "verification": {
         "seedId": "flute-et-reflute",
         "parcelId": "flute-et-reflute",
-        "operationId": "gerard-cultivate-1796167957079-harvest",
+        "operationId": "gerard-cultivate-1796168322641-harvest",
         "capability": "copy.generate",
-        "completed": false,
+        "completed": true,
         "simulated": false,
-        "contentLength": 0,
+        "contentLength": 828,
+        "producer": "google-gemini",
         "route": "octopus->publisher-adapter"
       }
     },
-    "toolPreparation": {
-      "at": "2026-12-01T23:32:37.081Z",
-      "operationId": "gerard-tools-45e7ddb48d7c4567c1f3e34745dd7a0aceb518d6-1796167957081",
+    "persistedHarvest": {
+      "harvestId": "gerard-cultivate-1796168322641-harvest",
+      "harvestedAt": "2026-12-01T23:38:54.452Z",
       "seedId": "flute-et-reflute",
       "parcelId": "flute-et-reflute",
-      "reused": false,
-      "itemCount": 12,
+      "capability": "copy.generate",
+      "producer": "google-gemini",
+      "route": "octopus->publisher-adapter",
+      "delivery": {
+        "mode": "propose-before-send"
+      },
+      "state": "ready-to-offer"
+    },
+    "toolPreparation": {
+      "at": "2026-12-01T23:32:37.081Z",
+      "reused": true,
+      "seedId": "flute-et-reflute",
+      "source": "publisher-observatory-neon",
       "status": "prepared",
-      "source": "publisher-observatory-neon"
+      "parcelId": "flute-et-reflute",
+      "itemCount": 12,
+      "operationId": "gerard-tools-45e7ddb48d7c4567c1f3e34745dd7a0aceb518d6-1796167957081"
     }
   }
 }
