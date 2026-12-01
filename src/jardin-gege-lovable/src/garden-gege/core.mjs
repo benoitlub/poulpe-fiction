@@ -1,4 +1,14 @@
 export const roles = Object.freeze({
+  cueilleur: "Veille et recherche",
+  tresseur: "Rédaction",
+  enlumineur: "Visuels et vidéo",
+  passeur: "Transfert de données",
+  greffeur: "Maintenance technique",
+  jardinier: "Tri et archivage",
+  semeur: "Publications",
+});
+// Older snapshots can still contain these generated titles.
+const legacyRoles = {
   cueilleur: "Cueilleur",
   tresseur: "Tresseur",
   enlumineur: "Enlumineur",
@@ -6,7 +16,7 @@ export const roles = Object.freeze({
   greffeur: "Greffeur",
   jardinier: "Jardinier de fond",
   semeur: "Semeur",
-});
+};
 export const statuses = Object.freeze({
   queued: "En attente",
   running: "En cours",
@@ -136,7 +146,9 @@ export function projectMissions(events, mode) {
       id,
       projectId: e.projectId,
       agentRole: e.agentRole,
-      title: e.title,
+      title: e.title === legacyRoles[e.agentRole] + " · cycle de Gérard"
+        ? roles[e.agentRole] + " · cycle de Gérard"
+        : e.title,
       status: e.status,
       currentStep: e.type,
       ...(old?.startedAt
