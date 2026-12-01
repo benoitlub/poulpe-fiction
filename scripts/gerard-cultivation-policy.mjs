@@ -1,9 +1,23 @@
 /** Local decisions based on recorded attempts, never invented audience results. */
 export const isJobSearchSeed = seed => seed?.templates?.some(t => t.id === 'job-search' && t.enabled !== false);
 
-export function selectCultivationSeed(seeds, state = {}, { jobSearchOnly = false, jobSearchDue = false } = {}) {
+/** A dated owner request gets one attempt; it cannot permanently monopolize the garden. */
+export function pendingOwnerPriority(seeds, state = {}, now = Date.now()) {
+  return seeds.find(seed => {
+    const request = seed.ownerPriority;
+    if (!request || isJobSearchSeed(seed)) return false;
+    const start = Date.parse(request.requestedAt), end = Date.parse(request.expiresAt);
+    return Number.isFinite(start) && Number.isFinite(end) && start <= now && now < end &&
+      end > start && end - start <= 72 * 3600000 &&
+      state.ownerPriorityAttempts?.[seed.seedId] !== request.requestedAt;
+  }) ?? null;
+}
+
+export function selectCultivationSeed(seeds, state = {}, { jobSearchOnly = false, jobSearchDue = false, now = Date.now() } = {}) {
   const job = seeds.find(isJobSearchSeed);
   if (jobSearchOnly) return job ?? null;
+  const priority = pendingOwnerPriority(seeds, state, now);
+  if (priority) return priority;
   if (job && jobSearchDue) return job;
   const candidates = seeds.filter(seed => !isJobSearchSeed(seed));
   if (!candidates.length) return null;
