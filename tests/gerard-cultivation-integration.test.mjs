@@ -19,6 +19,7 @@ globalThis.fetch=async(input,init={})=>{
  if(url.hostname!=='local.invalid') throw new Error('unexpected-network-target');
  const body=init.body?JSON.parse(init.body):null;requests.push({path:url.pathname,body});
  fs.writeFileSync(new URL('./requests.json',import.meta.url),JSON.stringify(requests));
+ if(url.pathname==='/mission'&&body.requiredCapabilities.includes('tool.search'))return Response.json({operationId:body.operationId,status:'completed',output:{capability:'tool.search',seedId:'creation-a',toolSearchPolicy:'memory-only',executed:false,executable:false,observatoryAvailable:true,source:'publisher-observatory-neon',tools:[{id:'known-tool',capabilities:['content.write']}]}});
  if(url.pathname==='/mission'&&body.requiredCapabilities.includes('knowledge.search'))return Response.json({status:'completed',output:{verified:true,context:'Contexte public synthétique : une création ludique.',source:'synthetic-fixture'}});
  if(url.pathname==='/mission')return Response.json({status:'failed',summary:process.env.TEST_PROVIDER_ERROR,output:{capability:'copy.generate'}});
  return Response.json({configured:true,items:[],sources:[]});
@@ -30,10 +31,13 @@ globalThis.fetch=async(input,init={})=>{
   run.error='gemini-text-incomplete-content';let result=await run();assert.equal(result.code,1,result.output);
   let state=JSON.parse(await readFile(join(dir,'garden/gerard-state.json')));assert.equal(state.learningHistory.at(-1).error,'gemini-text-incomplete-content');
   assert.equal(state.lastCultivatedSeedId,'creation-a');assert.equal(state.learningHistory.at(-1).feedback,'narrow-next-deliverable');
+  assert.equal(state.lastToolPreparation.status,'prepared');assert.equal(state.lastToolPreparation.itemCount,1);
   run.error='gemini-text-http-429';result=await run();assert.equal(result.code,0,result.output);
   const requests=JSON.parse(await readFile(join(dir,'requests.json')));
   const generation=requests.find(r=>r.body?.requiredCapabilities?.includes('copy.generate'));
   assert.match(generation.body.prompt,/120 mots maximum/);
+  assert.equal(generation.body.context.metadata.publisherToolPack.tools[0].id,'known-tool');
+  assert.equal(requests.filter(r=>r.body?.requiredCapabilities?.includes('tool.search')).length,0,'restart reuses the prepared bag');
   state=JSON.parse(await readFile(join(dir,'garden/gerard-state.json')));
   assert.equal(state.lastResult.status,'deferred');assert.equal(state.lastResult.harvest.provider.httpStatus,429);
   assert.equal(state.lastResult.decision,'ai-rate-limited-deferred');assert.ok(Date.parse(state.aiCooldownUntil)>Date.now());

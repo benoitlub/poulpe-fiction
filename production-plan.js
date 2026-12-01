@@ -40,17 +40,19 @@
   function isInternalProvider(provider){ return /^poulpe fiction html$/i.test(String(provider||"").trim()); }
 
   function chooseProvider(step,tools){
+    if(step.providers.some(isInternalProvider)) return step.providers.find(isInternalProvider);
     const candidates=Array.isArray(tools)?tools:[];
     const match=candidates.find((tool)=>{ const text=`${tool.id||""} ${tool.name||""} ${tool.role||""} ${(tool.capabilities||[]).join(" ")}`.toLowerCase(); return step.providers.some((provider)=>text.includes(provider.toLowerCase()))||text.includes(step.role); });
     return match?.name||match?.id||step.providers[0];
   }
 
-  function create(seed,toolPack){
+  function create(seed,toolPack,{persist=true}={}){
     if(!seed) return null;
     const template=TEMPLATES[seed.type]||TEMPLATES.page;
     const tools=toolPack?.tools||[];
     const steps=template.map((step)=>{ const provider=chooseProvider(step,tools); const internal=isInternalProvider(provider); return { ...step, provider, providerStatus:internal?"available":"unresolved", connectionRoute:internal?"internal":"manual", authorization:internal?"granted":"required", creditStatus:internal?"not-applicable":"unknown", executable:internal, status:step.dependsOn.length?"blocked":"ready-to-produce" }; });
-    return save({ version:4,id:`production-plan-${seed.id}`,parcelId:global.BlacklaceParcel?.PARCEL_ID||"blacklace-ecosystem",seedId:seed.id,seedTitle:seed.title,goal:seed.objective,expectedHarvest:seed.firstHarvest,createdAt:nowIso(),updatedAt:nowIso(),toolPackSource:toolPack?.source||"template-fallback",brokerStatus:"not-checked",status:"planned",steps });
+    const plan={ version:4,id:`production-plan-${seed.id}`,parcelId:global.BlacklaceParcel?.PARCEL_ID||"blacklace-ecosystem",seedId:seed.id,seedTitle:seed.title,goal:seed.objective,expectedHarvest:seed.firstHarvest,createdAt:nowIso(),updatedAt:nowIso(),toolPackSource:toolPack?.source||"template-fallback",brokerStatus:"not-checked",status:"planned",steps };
+    return persist?save(plan):plan;
   }
 
   function current(){ const seed=activeSeedDefinition(); if(!seed) return null; return load().find((plan)=>plan.seedId===seed.id)||create(seed,null); }
@@ -59,12 +61,23 @@
     const seed=activeSeedDefinition(); if(!seed) return null;
     let toolPack=null;
     try{ if(global.BlacklaceParcel?.loadToolPack) toolPack=await global.BlacklaceParcel.loadToolPack(seed); }catch(error){ console.warn("Publisher tool pack unavailable",error); }
-    const plan=create(seed,toolPack);
+    const previous=load().find((item)=>item.seedId===seed.id);
+    const plan=create(seed,toolPack,{persist:false});
+    // A catalog refresh is not a request to reproduce or republish completed work.
+    if(previous){
+      plan.createdAt=previous.createdAt||plan.createdAt;
+      plan.steps=plan.steps.map(step=>{
+        const done=(previous.steps||[]).find(item=>item.id===step.id&&item.type===step.type&&["ready","published"].includes(item.status));
+        return done?{...step,...done}:step;
+      });
+    }
+    save(plan);
     if(global.ConnectionBroker?.planAll){
-      const externalSteps=plan.steps.filter((step)=>!isInternalProvider(step.provider));
+      const externalSteps=plan.steps.filter((step)=>!isInternalProvider(step.provider)&&!["ready","published"].includes(step.status));
       const decisions=await global.ConnectionBroker.planAll(seed.id,externalSteps);
       let decisionIndex=0;
       plan.steps=plan.steps.map((step)=>{
+        if(["ready","published"].includes(step.status)) return step;
         if(isInternalProvider(step.provider)) return { ...step, providerStatus:"available", connectionRoute:"internal", authorization:"granted", creditStatus:"not-applicable", executable:true, status:step.dependsOn.length?"blocked":"ready-to-produce" };
         const decision=decisions[decisionIndex++]||null; const selected=decision?.selected||null;
         return { ...step, provider:selected?.name||step.provider, providerStatus:selected?.connectionStatus||"not-configured", connectionRoute:selected?.route||"manual", authorization:selected?.authorization||"required", creditStatus:selected?.creditStatus||"unknown", freeTier:selected?.freeTier||null, trial:selected?.trial||null, fallbackProviders:(decision?.alternatives||[]).map((item)=>item.name), brokerDecisionMode:decision?.decisionMode||"unavailable", executable:Boolean(decision?.executable), status:step.dependsOn.length?"blocked":decision?.executable?"ready-to-produce":"waiting-adapter" };
@@ -80,7 +93,8 @@
 
   function updateFromProductionPack(pack){
     if(!pack) return null;
-    const plan=load().find((item)=>item.seedId===pack.seedId)||current(); if(!plan) return null;
+    const active=activeSeedDefinition();
+    const plan=load().find((item)=>item.seedId===pack.seedId)||(active?.id===pack.seedId?current():null); if(!plan) return null;
     const states=new Map([...(pack.artifacts||[]).map((item)=>[item.id,item.status]),...(pack.publications||[]).map((item)=>[item.id,item.status])]);
     const completed=new Set([...states].filter(([,status])=>status==="ready"||status==="published").map(([id])=>id));
     plan.steps=plan.steps.map((step)=>{

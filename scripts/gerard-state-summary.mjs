@@ -10,7 +10,7 @@ const scalars = new Set([
   "digestedItems", "published", "contacted", "verifiedContacts", "researchRequired",
 ]);
 const objects = new Set([
-  "knowledge", "octopus", "harvest", "persistedHarvest", "verification", "payload",
+  "toolPreparation", "knowledge", "octopus", "harvest", "persistedHarvest", "verification", "payload",
   "studio", "report", "provider", "evidence", "output", "resourceResult", "diagnostics", "lifecycle", "deferred", "delivery",
 ]);
 const identifier = /^[A-Za-z0-9_.:>\/-]{1,160}$/;
