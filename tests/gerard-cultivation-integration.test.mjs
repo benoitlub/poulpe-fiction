@@ -20,7 +20,7 @@ globalThis.fetch=async(input,init={})=>{
  const body=init.body?JSON.parse(init.body):null;requests.push({path:url.pathname,body});
  fs.writeFileSync(new URL('./requests.json',import.meta.url),JSON.stringify(requests));
  if(url.pathname==='/mission'&&body.requiredCapabilities.includes('tool.search'))return Response.json({operationId:body.operationId,status:'completed',output:{capability:'tool.search',seedId:'creation-a',toolSearchPolicy:'memory-only',executed:false,executable:false,observatoryAvailable:true,source:'publisher-observatory-neon',tools:[{id:'known-tool',capabilities:['content.write']}]}});
- if(url.pathname==='/mission'&&body.requiredCapabilities.includes('knowledge.search'))return Response.json({status:'completed',output:{verified:true,context:'Contexte public synthétique : une création ludique.',source:'synthetic-fixture'}});
+ if(url.pathname==='/mission'&&body.requiredCapabilities.includes('knowledge.search'))return Response.json({status:'completed',output:{verified:true,context:'Contexte public synthétique : une création ludique. '.repeat(2000),source:'synthetic-fixture'}});
  if(url.pathname==='/mission')return Response.json({status:'failed',summary:process.env.TEST_PROVIDER_ERROR,output:{capability:'copy.generate'}});
  return Response.json({configured:true,items:[],sources:[]});
 };`);
@@ -36,6 +36,8 @@ globalThis.fetch=async(input,init={})=>{
   const requests=JSON.parse(await readFile(join(dir,'requests.json')));
   const generation=requests.find(r=>r.body?.requiredCapabilities?.includes('copy.generate'));
   assert.match(generation.body.prompt,/120 mots maximum/);
+  assert.ok(Buffer.byteLength(generation.body.prompt, 'utf8') < 14000, 'request must fit the deployed producer context budget');
+  assert.match(generation.body.prompt,/Contexte abrégé/);
   assert.equal(generation.body.context.metadata.publisherToolPack.tools[0].id,'known-tool');
   assert.equal(requests.filter(r=>r.body?.requiredCapabilities?.includes('tool.search')).length,0,'restart reuses the prepared bag');
   state=JSON.parse(await readFile(join(dir,'garden/gerard-state.json')));

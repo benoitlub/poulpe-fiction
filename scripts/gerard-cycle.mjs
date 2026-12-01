@@ -24,6 +24,7 @@ import { getAcquisitionConfig, assessAcquisitionCandidate, formatAcquisitionRevi
 import { planBusinessResearch, rememberBusinessResearch } from "./gerard-b2b-memory.mjs";
 import { rankJobCandidates, jobSearchQueries } from "./gerard-job-radar.mjs";
 import { createMailDrafts, mergeMailDrafts } from "./gerard-mail-outbox.mjs";
+import { boundedKnowledgeContext } from "./gerard-context-budget.mjs";
 import { preparePublisherTools, toolPreparationContext } from "./gerard-tool-preparation.mjs";
 import { summarizeCycleResult, summarizeStateResult } from "./gerard-state-summary.mjs";
 
@@ -331,7 +332,8 @@ async function callOctopus(mission) {
 
 async function runRealHarvest(selectedSeed, knowledgeOutput, operationId, state) {
   const isB2B = selectedSeed.seedId === "benoit-client-acquisition";
-  const verifiedContext = String(knowledgeOutput?.context || knowledgeOutput?.text || "").trim();
+  const fullContext = String(knowledgeOutput?.context || knowledgeOutput?.text || "").trim();
+  const verifiedContext = boundedKnowledgeContext(fullContext);
   const benchmarks = await loadCreativeBenchmarks([selectedSeed.seedId, selectedSeed.parcelId, selectedSeed.title, selectedSeed.objective]);
   const prompt = [
     selectedSeed.firstHarvest || selectedSeed.objective || "Produire une récolte utile et directement exploitable.",
