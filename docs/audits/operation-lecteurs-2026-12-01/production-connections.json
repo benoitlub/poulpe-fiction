@@ -1,0 +1,64 @@
+{
+  "checkedAt": "2026-12-01T17:34:37.591799+00:00",
+  "simulation": false,
+  "publicationMutations": 0,
+  "method": "GET",
+  "results": [
+    {
+      "url": "https://blacklace-publisher-worker.benoitlubert.workers.dev/api/connectors/knowledge-source/preview",
+      "http": 200,
+      "data": {
+        "connected": false,
+        "source": "mock",
+        "sectionCount": 1,
+        "charCount": 173,
+        "error": "Le jeton Notion fonctionne, mais aucune page n'est partagée avec cette intégration.",
+        "items": [
+          {
+            "id": "mock-1",
+            "title": "Blacklace — Bible narrative",
+            "isMock": true
+          }
+        ]
+      }
+    },
+    {
+      "url": "https://blacklace-publisher-worker.benoitlubert.workers.dev/api/social/transports/buffer/channels",
+      "http": 200,
+      "data": {
+        "contract": "publisher-buffer-channels-v1",
+        "status": "connected",
+        "publishingEnabled": false,
+        "channels": [
+          {
+            "id": "6ac8d0056a5c39ccb6603992",
+            "name": "Pro.hibited Network",
+            "service": "youtube",
+            "isDisconnected": false,
+            "isLocked": false,
+            "isQueuePaused": false,
+            "canQueue": true
+          },
+          {
+            "id": "6ac8cda06a5c39ccb6602479",
+            "name": "Pro.hibited",
+            "service": "facebook",
+            "isDisconnected": false,
+            "isLocked": false,
+            "isQueuePaused": false,
+            "canQueue": true
+          },
+          {
+            "id": "6ac8c8226a5c39ccb65fdbf6",
+            "name": "benoitlubert",
+            "service": "instagram",
+            "isDisconnected": false,
+            "isLocked": false,
+            "isQueuePaused": false,
+            "canQueue": true
+          }
+        ]
+      }
+    }
+  ]
+}

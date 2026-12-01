@@ -1,5 +1,7 @@
 # Opération Lecteurs — bilan technique du 30 novembre 2026
 
+État historique. Voir le [contrôle différentiel du 1er décembre](operation-lecteurs-2026-12-01.md) pour la couverture Ema retrouvée, les preuves réelles de connexion et les nouvelles bases main.
+
 Les corrections sont proposées dans trois branches `fix/operation-lecteurs-20261130`, sans fusion ni déploiement. Aucun contenu n'a été publié ou programmé pendant cette mission ; aucune programmation existante, campagne de jeux, connexion de compte, clé, limite budgétaire ou donnée d'apprentissage n'a été modifiée. Aucune API payante et aucun nouvel agent n'ont été utilisés.
 
 ## Sources et portée des conclusions

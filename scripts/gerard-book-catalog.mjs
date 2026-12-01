@@ -89,5 +89,5 @@ export function reviewedCandidates(history=[],{catalogue=bookCatalogue,now=Date.
    break;
   }
  }
- return candidates.sort((a,b)=>a.count-b.count).map(({candidate})=>candidate);
+ return candidates.sort((a,b)=>a.count-b.count || (b.book.campaignPriority??0)-(a.book.campaignPriority??0)).map(({candidate})=>candidate);
 }

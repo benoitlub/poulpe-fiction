@@ -28,6 +28,16 @@ test('a later reviewed FLUTE cover and destination become usable through data al
  assert.equal(evaluate(candidate.copy.text).editorialQuality.status,'complete');
  assert.ok(evaluate(candidate.copy.text+' Un dénouement non approuvé.').editorialQuality.issues.includes('UNREVIEWED_COPY'));
 });
+test('the new main cover and Ema priority are retained without certifying a short link or bypassing rotation',()=>{
+ const catalogue=structuredClone(bookCatalogue);const ema=canonicalBook('flute-et-re-flute',catalogue);
+ assert.equal(ema.media.cover.approved,true);assert.match(ema.media.cover.url,/assets-import\/books\/flute-et-re-flute\.jpg$/);
+ assert.equal(ema.verifiedMapping,false);assert.equal(ema.availability.status,'unconfirmed');
+ assert.ok(!reviewedCandidates([],{catalogue}).some(item=>item.seedId===ema.id));
+ ema.verifiedMapping=true;ema.availability.status='available'; // Simulation of future verified data, never saved to the catalogue.
+ assert.equal(reviewedCandidates([],{catalogue})[0].seedId,ema.id);
+ const history=[{seedId:'flute-et-re-flute',status:'confirmed-scheduled',postId:'fixture',publicationDate:new Date().toISOString()}];
+ assert.notEqual(reviewedCandidates(history,{catalogue})[0].seedId,ema.id);
+});
 test('existing Notion memory can carry campaign states but never turns a simulation into a publication',async()=>{
  const {bookJournalObservation}=await import('../scripts/gerard-notion-memory.mjs');
  const row={bookId:'terra',contentId:'fixture',channel:'instagram',status:'draft',metrics:{reach:null}};
@@ -121,7 +131,11 @@ test('fair rotation uses confirmed results, excludes nearby repetitions and pres
 test('pilot copies are review drafts; missing availability/link/media is explicit and no image is invented',()=>{
  const pilot=prepareBookPilot();assert.equal(pilot.posts.length,3);assert.equal(pilot.publishingEnabled,false);
  assert.ok(pilot.posts[0].text.includes('Le monde était parfait. Puis Ema a éternué.'));
- for(const post of pilot.posts){assert.equal(post.media,null);assert.equal(post.destination,null);assert.equal(post.authorizationPolicy.externalAction,'requires-human-approval');assert.equal(post.dryRun,true);assert.ok(post.blockers.includes('DESTINATION_UNVERIFIED'));}
+ assert.equal(pilot.posts[0].media.url,canonicalBook('flute-et-reflute').media.cover.url);
+ assert.ok(pilot.posts[1].blockers.includes('APPROVED_LIBRARY_PHOTO_REQUIRED'));assert.equal(pilot.posts[1].media,null);
+ assert.ok(pilot.posts[2].blockers.includes('AUTHOR_TEXT_CHANNEL_OR_BOOK_PHOTO_REQUIRED'));assert.equal(pilot.posts[2].media,null);
+ assert.deepEqual(pilot.posts.map(post=>post.suggestedDayOffset),[0,7,14]);
+ for(const post of pilot.posts){assert.equal(post.destination,null);assert.equal(post.authorizationPolicy.externalAction,'requires-human-approval');assert.equal(post.dryRun,true);assert.ok(post.blockers.includes('DESTINATION_UNVERIFIED'));assert.ok(post.blockers.includes('COPY_REQUIRES_HUMAN_REVIEW'));}
 });
 test('journal requires provider evidence and separates simulated results, measurements and KDP observations',()=>{
  const event={bookId:'terra',contentId:'fixture',channel:'instagram',receipt:{status:'confirmed-published',published:true,postId:'fixture-post',postUrl:'https://fixture.example/post'},metrics:{reach:100,clicks:2}};

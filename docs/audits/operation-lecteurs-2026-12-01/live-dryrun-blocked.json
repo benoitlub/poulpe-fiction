@@ -1,0 +1,71 @@
+{
+  "checkedAt": "2026-12-01T17:35:04.033Z",
+  "simulation": false,
+  "notionIntegrationVerified": false,
+  "source": "validated-local-catalogue-fallback",
+  "publicationRequestsFromClient": 0,
+  "scheduled": false,
+  "published": false,
+  "bookId": "terra",
+  "mediaVerification": {
+    "verified": true,
+    "checkedAt": "2026-12-01T17:35:04.349Z",
+    "url": "https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/terra/1000045325.jpg"
+  },
+  "bufferPreflight": {
+    "contract": "publisher-buffer-book-preflight-v1",
+    "status": "ready-for-controlled-test",
+    "topic": "book",
+    "destination": {
+      "audience": "author-books",
+      "preferredProvider": "buffer",
+      "preferredAccount": "benoitlubert",
+      "fallbackAccount": null,
+      "requiresChannelVerification": true
+    },
+    "channelId": "6ac8c8226a5c39ccb65fdbf6",
+    "keyConfigured": true,
+    "textPresent": true,
+    "reason": null,
+    "publishingEnabled": false
+  },
+  "handoff": {
+    "status": "blocked",
+    "stage": "authorization",
+    "reason": "BUFFER_UNAUTHORIZED",
+    "operationId": "gerard-buffer-a4321bd3098fe0c70ff5fd6e48fcae74a60d2b319c4bd69a8e7e33fe8008f970",
+    "missionId": "gerard-buffer-a4321bd3098fe0c70ff5fd6e48fcae74a60d2b319c4bd69a8e7e33fe8008f970-1796146504472",
+    "postId": null,
+    "providerStatus": null,
+    "publicationDate": null,
+    "retryAfterSeconds": null,
+    "budget": null,
+    "scheduled": false,
+    "published": false
+  },
+  "trace": [
+    {
+      "url": "https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/terra/1000045325.jpg",
+      "method": "GET",
+      "dryRun": null,
+      "status": 200
+    },
+    {
+      "url": "https://blacklace-publisher-worker.benoitlubert.workers.dev/api/social/transports/buffer/book-preflight",
+      "method": "POST",
+      "dryRun": true,
+      "status": 200
+    },
+    {
+      "url": "https://octopus-engine-app.benoitlubert.workers.dev/mission",
+      "method": "POST",
+      "dryRun": true,
+      "status": 200
+    }
+  ],
+  "preparation": {
+    "checkedAt": "2026-12-01T17:35:04.034Z",
+    "attempts": [],
+    "blockedBooks": []
+  }
+}

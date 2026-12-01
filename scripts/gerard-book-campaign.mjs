@@ -38,17 +38,23 @@ export function recordKdpObservation(journal,observation) {
 export function prepareBookPilot({catalogue=bookCatalogue}={}) {
  const book=canonicalBook('flute-et-reflute',catalogue);
  if(!book)throw Error('PILOT_BOOK_NOT_IN_CATALOG');
- const angles=['hook','right-to-mistakes','author-library'];
- const media=mediaChoices(book)[0]??null;
+ const angles=['hook','author-library','right-to-mistakes'];
+ const title=book.subtitle?`${book.title} — ${book.subtitle}`:book.title;
  return {contract:'operation-lecteurs-pilot-v1',bookId:book.id,publishingEnabled:false,
    source:book.source,commercialAvailabilityVerified:book.availability.independentlyVerified,
    posts:angles.map(angle=>{
-    const copy=book.fallbacks.find(item=>item.id===angle&&item.approved);
-    if(!copy)throw Error('PILOT_COPY_NOT_APPROVED');
-    return {contentId:`lecteurs-${book.id}-${angle}-v1`,angle,text:book.title+'\n\n'+copy.text,
+    const copy=book.campaignDrafts?.find(item=>item.id===angle)??book.fallbacks.find(item=>item.id===angle&&item.approved);
+    if(!copy)throw Error('PILOT_COPY_MISSING');
+    const mediaKind=copy.mediaKind??'official-cover';
+    const photo=book.media.photos.find(item=>item.approved&&item.role===(mediaKind==='library-photo'?'library':'book')&&/^https:\/\//.test(item.url));
+    const media=mediaKind==='official-cover'?mediaChoices(book).find(item=>item.kind==='official-cover')??null:photo?{kind:'approved-photo',url:photo.url}:null;
+    const blockers=[...catalogueIssues(book)];
+    if(!copy.approved)blockers.push('COPY_REQUIRES_HUMAN_REVIEW');
+    if(!media)blockers.push(mediaKind==='library-photo'?'APPROVED_LIBRARY_PHOTO_REQUIRED':'AUTHOR_TEXT_CHANNEL_OR_BOOK_PHOTO_REQUIRED');
+    return {contentId:`lecteurs-${book.id}-${angle}-v1`,angle,text:title+'\n\n'+copy.text,
       status:'awaiting-approval',media,destination:book.verifiedMapping?book.url:null,
       destinationCandidate:book.providedUrl??book.url,network:media?'instagram':'author-text-channel-to-verify',
-      blockers:catalogueIssues(book),approval:{status:'pending'},humanVeto:false,
+      suggestedDayOffset:copy.dayOffset??angles.indexOf(angle)*7,blockers,approval:{status:'pending'},humanVeto:false,
       authorizationPolicy:{externalAction:'requires-human-approval'},dryRun:true};
    })};
 }

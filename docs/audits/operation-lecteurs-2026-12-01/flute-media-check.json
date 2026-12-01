@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-01T17:28:15.847003+00:00",
+  "results": [
+    {
+      "url": "https://raw.githubusercontent.com/benoitlub/poulpe-fiction/main/assets-import/books/flute-et-re-flute.jpg",
+      "http": 200,
+      "finalUrl": "https://raw.githubusercontent.com/benoitlub/poulpe-fiction/main/assets-import/books/flute-et-re-flute.jpg",
+      "type": "image/jpeg",
+      "bytes": 145660,
+      "sha256": "9a2be951e7630291bccf7754c8e3c72e5f637f50a5fdffcfefe8f3d38414c802",
+      "jpeg": true
+    },
+    {
+      "url": "https://amzn.eu/d/04mModzU",
+      "error": "HTTP Error 503: Service Unavailable"
+    }
+  ]
+}
