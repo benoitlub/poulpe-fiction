@@ -44,6 +44,54 @@ function metricObservation(post, now) {
   };
 }
 
+// Keep the measurement window tied to the provider snapshot, even when the
+// learning job runs again before the analytics snapshot has refreshed.
+export function assessEditorialTrial(trial, posts, checkedAt) {
+  const snapshotTime = Date.parse(checkedAt);
+  const samples = posts.flatMap(post => {
+    const ageHours = (snapshotTime - Date.parse(post.date)) / 3_600_000;
+    const reach = nonnegativeMetric(post.metrics?.reach);
+    const clicks = nonnegativeMetric(post.metrics?.linkClicks);
+    if (post.harvestId !== trial.harvestId || ageHours < 72 || ageHours >= 96 ||
+        !Number.isFinite(ageHours) || reach === null || reach === 0 || clicks === null ||
+        isTestPost(post.text) || !["facebook", "instagram", "youtube", "tiktok", "x"].includes(post.network)) return [];
+    return [{
+      postUrl: post.url, network: post.network, format: post.format ?? null,
+      publishedAt: post.date, measuredAt: checkedAt, reach, linkClicks: clicks,
+      clicksPerThousandReached: 1000 * clicks / reach,
+    }];
+  });
+  return [...new Map(samples.map(sample => [
+    JSON.stringify([sample.network, sample.postUrl]), sample,
+  ])).values()];
+}
+
+function editorialComparisons(trials) {
+  const groups = new Map();
+  for (const trial of trials) {
+    for (const sample of trial.samples ?? []) {
+      if (!sample.format || !trial.seedId) continue;
+      const key = JSON.stringify([trial.seedId, sample.network, sample.format]);
+      if (!groups.has(key)) groups.set(key, new Map());
+      groups.get(key).set(sample.postUrl, { ...sample, hypothesis: trial.hypothesis });
+    }
+  }
+  return [...groups].map(([key, posts]) => {
+    const [seedId, network, format] = JSON.parse(key);
+    const variants = new Map();
+    for (const post of posts.values()) {
+      if (!variants.has(post.hypothesis)) variants.set(post.hypothesis, []);
+      variants.get(post.hypothesis).push(post.clicksPerThousandReached);
+    }
+    const results = [...variants].map(([hypothesis, rates]) => ({
+      hypothesis, posts: rates.length, medianClicksPerThousandReached: median(rates),
+    }));
+    return { seedId, network, format, results,
+      status: results.filter(result => result.posts >= 3).length >= 2
+        ? "ready-for-editorial-review" : "insufficient-evidence" };
+  });
+}
+
 export function applyMetricoolFeedback(learning, snapshot, { now = new Date().toISOString() } = {}) {
   const old = (learning && typeof learning === "object" && !Array.isArray(learning)) ? learning : {};
   const prior = old.socialFeedback || null;
@@ -100,6 +148,18 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
     typeof post.url === "string" && /^https:\/\//.test(post.url) &&
     Object.values(post.metrics ?? {}).some(v => nonnegativeMetric(v) !== null));
   const completed = [];
+  const previousTrials = Array.isArray(old.editorialTrials) ? old.editorialTrials : [];
+  const trials = new Map(previousTrials.map(trial => [trial.key, trial]));
+  for (const trial of [...(Array.isArray(old.completedExperiments) ? old.completedExperiments : []), ...pending]) {
+    if (!trial.key || !trial.harvestId || !trial.hypothesis || trials.has(trial.key)) continue;
+    const samples = assessEditorialTrial(trial, attributed, snapshot.checkedAt);
+    if (samples.length) {
+      trials.set(trial.key, {
+        key: trial.key, seedId: trial.seedId, harvestId: trial.harvestId,
+        hypothesis: trial.hypothesis, registeredAt: trial.startedAt, samples,
+      });
+    }
+  }
   const remaining = pending.filter(experiment => {
     const matching = attributed.filter(post => post.harvestId === experiment.harvestId);
     if (!matching.length) return true;
@@ -108,6 +168,7 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
       note: "Attribution verified by harvestId, not a claim of increased sales or causality." });
     return false;
   });
+  const editorialTrials = [...trials.values()].slice(-50);
   const socialFeedback = {
     status: "observed",
     source: "metricool-connected-analytics",
@@ -127,6 +188,8 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
       updatedAt: now,
       observations: updatedObservations,
       pendingExperiments: remaining,
+      editorialTrials,
+      editorialComparisons: editorialComparisons(editorialTrials),
       completedExperiments: [...(Array.isArray(old.completedExperiments) ? old.completedExperiments : []), ...completed].slice(-50),
       socialFeedback,
       guidance: {
