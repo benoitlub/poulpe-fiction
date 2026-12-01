@@ -449,7 +449,8 @@ export function publisherCaptionResult(result, {httpStatus = 200, seedId} = {}) 
 export async function requestPublisherCaption(project, angle, oldCaptions, {fetchImpl = fetch} = {}) {
   const [seedId, title] = project;
   const [, treatment] = angle;
-  const platform = PROJECT_IMAGES[seedId] ? "Instagram" : "Facebook";
+  const platform = PROJECT_IMAGES[seedId] || PUBLISHER_ILLUSTRATIONS[seedId] || PUBLISHER_CAPTURES[seedId]
+    ? "pour Facebook et Instagram" : "pour Facebook";
   const objective = `Écrire un seul post ${platform} en français pour la marque Pro.hibited.`;
   const projectSource = NOTION_EDITORIAL_PROJECTS.find(project => project.id === seedId);
   // Use Publisher’s configured text producer (currently Gemini), with verified
@@ -489,7 +490,7 @@ function makeFallbackCandidate(project, angle, text, strategy) {
     copy: { text, strategy },
     ...(imageUrl ? { media: { url: imageUrl, direct: true, official: Boolean(projectImage ?? capture) } } : {}),
     mediaStatus: projectImage ? "existing-project-media" : illustration ? "publisher-illustration" : capture ? "publisher-capture" : "not-produced",
-    compatibleNetworks: [projectImage ? "instagram" : "facebook"],
+    compatibleNetworks: imageUrl ? ["facebook", "instagram"] : ["facebook"],
     transport: { provider: "metricool", brandId: "3350145" },
     editorialRoute: { destination: { preferredProvider: "metricool" } },
   };

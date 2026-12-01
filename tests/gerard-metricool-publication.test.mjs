@@ -101,15 +101,15 @@ test('local fallback includes a project fact and source instead of a bare recycl
  assert.match(c.editorialEvidence.source,/notion/);
  assert.equal(c.mediaStatus,'existing-project-media');
  assert.match(c.media.url,/blacklace-dice\/.+\/opengraph\.jpg$/);
- assert.deepEqual(c.compatibleNetworks,['instagram']);
+ assert.deepEqual(c.compatibleNetworks,['facebook','instagram']);
  const publication=metricoolMission(c).context.metadata.socialPublication;
  assert.deepEqual(publication.media,[c.media.url]);
- assert.deepEqual(publication.networks,['instagram']);
+ assert.deepEqual(publication.networks,['facebook','instagram']);
  for (const seedId of ['creature-sync', 'spectrl', 'feuch-dice']) {
    const illustrated = localEditorialCandidate(seedId);
    assert.equal(illustrated.mediaStatus, 'publisher-illustration');
    const publication = metricoolMission(illustrated).context.metadata.socialPublication;
-   assert.deepEqual(publication.networks, ['facebook']);
+   assert.deepEqual(publication.networks, ['facebook', 'instagram']);
    assert.deepEqual(publication.media, [illustrated.media.url]);
    assert.ok(illustrated.media.url.endsWith('/media/gerard/' + seedId + '.jpg'));
  }
@@ -117,7 +117,7 @@ test('local fallback includes a project fact and source instead of a bare recycl
    const captured = localEditorialCandidate(seedId);
    const publication = metricoolMission(captured).context.metadata.socialPublication;
    assert.equal(captured.mediaStatus, 'publisher-capture');
-   assert.deepEqual(publication.networks, ['facebook']);
+   assert.deepEqual(publication.networks, ['facebook', 'instagram']);
    assert.deepEqual(publication.media, [captured.media.url]);
    assert.ok(captured.media.url.endsWith('/media/gerard/' + seedId + '.jpg'));
  }
