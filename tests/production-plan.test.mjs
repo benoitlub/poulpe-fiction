@@ -165,3 +165,41 @@ test("refresh updates an existing plan with server-confirmed Canva state", async
   assert.equal(canva.authorization, "granted");
   assert.equal(canva.status, "blocked");
 });
+
+test("refresh preserves finished and published work and only checks remaining connections", async () => {
+  const context=createContext();
+  const plan=basePlan();
+  plan.createdAt="2026-11-01T00:00:00Z";
+  plan.steps[1]={...plan.steps[1],status:"published",postId:"existing-post"};
+  context.ProductionPlan.save(plan);
+  let requested;
+  context.ConnectionBroker.planAll=async (seedId,steps)=>{requested=steps;return [];};
+  const refreshed=await context.ProductionPlan.refreshFromPublisher();
+  assert.equal(refreshed.createdAt,plan.createdAt);
+  assert.equal(refreshed.steps[0].status,"ready");
+  assert.equal(refreshed.steps[1].status,"published");
+  assert.equal(refreshed.steps[1].postId,"existing-post");
+  assert.equal(requested.some(s=>s.id==="demo-visual"),false);
+});
+
+test("a discovered web tool cannot displace the existing free local HTML producer", () => {
+  const context=createContext();
+  const plan=context.ProductionPlan.create(context.BlacklaceParcel.parcel.seeds[0],{tools:[{id:"external",name:"External app",role:"web"}]});
+  assert.equal(plan.steps[0].provider,"Poulpe Fiction HTML");
+  assert.equal(plan.steps[0].executable,true);
+});
+
+test("a result for another seed cannot complete the active seed's plan", () => {
+  const context=createContext();
+  context.ProductionPlan.current();
+  assert.equal(context.ProductionPlan.updateFromProductionPack({seedId:"other",artifacts:[{id:"product-page",status:"ready"}]}),null);
+  assert.equal(context.ProductionPlan.load()[0].steps[0].status,"ready-to-produce");
+});
+
+test("a failed connection refresh cannot erase a saved completed step", async () => {
+  const context=createContext();
+  context.ProductionPlan.save(basePlan());
+  context.ConnectionBroker.planAll=async()=>{throw Error("offline");};
+  await assert.rejects(context.ProductionPlan.refreshFromPublisher(),/offline/);
+  assert.equal(context.ProductionPlan.load()[0].steps[0].status,"ready");
+});

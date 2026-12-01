@@ -24,6 +24,7 @@ import { getAcquisitionConfig, assessAcquisitionCandidate, formatAcquisitionRevi
 import { planBusinessResearch, rememberBusinessResearch } from "./gerard-b2b-memory.mjs";
 import { rankJobCandidates, jobSearchQueries } from "./gerard-job-radar.mjs";
 import { createMailDrafts, mergeMailDrafts } from "./gerard-mail-outbox.mjs";
+import { preparePublisherTools, toolPreparationContext } from "./gerard-tool-preparation.mjs";
 import { summarizeCycleResult, summarizeStateResult } from "./gerard-state-summary.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -361,6 +362,7 @@ async function runRealHarvest(selectedSeed, knowledgeOutput, operationId, state)
         parcelId: selectedSeed.parcelId,
         knowledgeSlug: selectedSeed.knowledgeSlug,
         delivery: selectedSeed.delivery ?? null,
+        publisherToolPack: toolPreparationContext(state?.lastToolPreparation),
       },
     },
   };
@@ -416,6 +418,18 @@ async function main() {
     if (selectedSeed) {
       const unfinished = await inspectUnfinishedParcel(selectedSeed.parcelId);
       console.log(JSON.stringify({event:"gerard.parcel-inventory.checked",parcelId:selectedSeed.parcelId,seedId:selectedSeed.seedId,unfinishedCount:unfinished.length,unfinished}));
+      if (!isJobSearchSeed(selectedSeed)) {
+        const kind = selectedSeed.templates?.some(t => t.id === "video-studio" && t.enabled !== false) ? "video"
+          : selectedSeed.templates?.some(t => t.id === "audio-studio" && t.enabled !== false) ? "audio"
+          : selectedSeed.templates?.some(t => t.id === "image-studio" && t.enabled !== false) ? "image" : "content";
+        const key = `${selectedSeed.seedId}:${kind}`;
+        const preparation = await preparePublisherTools(selectedSeed, { kind,
+          previous: state.toolPreparations?.[key], submit: callOctopus });
+        state.toolPreparations = Object.fromEntries([...Object.entries(state.toolPreparations || {}).filter(([id]) => id !== key), [key, preparation]].slice(-40));
+        state.lastToolPreparation = preparation;
+        console.log(JSON.stringify({ event: "gerard.tools.prepared", seedId: selectedSeed.seedId,
+          status: preparation.status, itemCount: preparation.itemCount, reused: preparation.reused, executed: false }));
+      }
       // Advisory only: rights, stale snapshots and provider status require a separate
       // verification; never silently republish, delete or block the entire garden.
     }
@@ -628,6 +642,9 @@ async function main() {
   } else {
     result = await callOctopus({ operationId, parcelId: "poulpe-fiction", title: intent.title, objective: intent.objective, requiredCapabilities: intent.requiredCapabilities, context: { id: "poulpe-fiction", label: "Poulpe Fiction", objective: intent.objective, metadata: { source: "gerard-cycle", mode } } });
   }
+
+  if (mode === "cultivate" && state.lastToolPreparation?.seedId === result?.seedId)
+    result.toolPreparation = state.lastToolPreparation;
 
   // Retain a bounded learning trail: attempts, outcomes and causes, not just successes.
   // No additional model call and no extra Metricool publication are needed.
