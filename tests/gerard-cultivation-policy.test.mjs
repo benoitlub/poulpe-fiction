@@ -45,3 +45,21 @@ test('the public projection keeps the cursor and safe failure codes without priv
  assert.equal(result.lastCultivatedSeedId,'first');assert.equal(result.learningHistory[0].code,'gemini-text-http-429');
  assert.equal(result.lastResult.provider.httpStatus,429);assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
 });
+
+test('a dated owner priority gets one attempt ahead of routine job checks, then normal rotation resumes',()=>{
+ const now=Date.parse('2026-12-02T01:00:00Z');
+ const book={seedId:'flute-et-reflute',ownerPriority:{requestedAt:'2026-12-02T00:00:00Z',expiresAt:'2026-12-04T00:00:00Z'}};
+ const input=[...seeds,book],state={};
+ assert.equal(selectCultivationSeed(input,state,{jobSearchDue:true,now}).seedId,book.seedId);
+ assert.equal(selectCultivationSeed(input,state,{jobSearchOnly:true,now}).seedId,'jobs');
+ state.ownerPriorityAttempts={[book.seedId]:book.ownerPriority.requestedAt};
+ assert.equal(selectCultivationSeed(input,state,{jobSearchDue:true,now}).seedId,'jobs');
+ assert.equal(selectCultivationSeed(input,state,{now}).seedId,'first');
+});
+test('expired, future, malformed or excessive owner priorities never override rotation',()=>{
+ const now=Date.parse('2026-12-02T01:00:00Z');
+ for(const [requestedAt,expiresAt] of [['2026-11-29','2026-12-01'],['2026-12-03','2026-12-04'],['invalid','invalid'],['2026-12-01','2027-01-01']]){
+  const book={seedId:'book',ownerPriority:{requestedAt,expiresAt}};
+  assert.equal(selectCultivationSeed([...seeds,book],{},{now}).seedId,'first');
+ }
+});

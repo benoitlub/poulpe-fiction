@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/gerard-production.yml'
+      - 'garden/restart-seeds.json'
   schedule:
     - cron: '17 */3 * * *'
   workflow_dispatch:

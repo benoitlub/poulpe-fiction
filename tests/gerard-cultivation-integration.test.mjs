@@ -43,6 +43,10 @@ globalThis.fetch=async(input,init={})=>{
   assert.equal(state.lastResult.decision,'ai-rate-limited-deferred');assert.ok(Date.parse(state.aiCooldownUntil)>Date.now());
   assert.equal(state.learningHistory.at(-1).code,'gemini-text-http-429');
   assert.deepEqual(JSON.parse(await readFile(join(dir,'garden/harvests.json'))).harvests,[]);
+  const configured=JSON.parse(await readFile(join(dir,'garden/restart-seeds.json')));
+  configured.seeds[0].ownerPriority={requestedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+3600000).toISOString()};
+  configured.seeds.push({seedId:'jobs',parcelId:'career',knowledgeSlug:'career',templates:[{id:'job-search'}]});
+  await writeFile(join(dir,'garden/restart-seeds.json'),JSON.stringify(configured));
   result=await run();assert.equal(result.code,0,result.output);
   const cooldownRequests=JSON.parse(await readFile(join(dir,'requests.json')));
   assert.equal(cooldownRequests.filter(r=>r.path==='/mission').length,0,'cooldown must not request another model/mission');

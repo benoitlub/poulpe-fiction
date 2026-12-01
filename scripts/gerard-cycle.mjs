@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { isSimulatedHarvest, isCrossParcelYaebaliHarvest, isOffDomainYaebaliHarvest } from "./gerard-compost.mjs";
 import { searchBusinessSources, searchPublisherJobPages } from "./gerard-b2b-bridge.mjs";
 import { runCommunityRadar } from "./gerard-community-radar.mjs";
-import { isJobSearchSeed, selectCultivationSeed, classifyTextFailure, harvestScopeInstruction } from "./gerard-cultivation-policy.mjs";
+import { pendingOwnerPriority, isJobSearchSeed, selectCultivationSeed, classifyTextFailure, harvestScopeInstruction } from "./gerard-cultivation-policy.mjs";
 import { providerRetry } from "./gerard-provider-retry.mjs";
 import { prepareProhibitedGameplay, prohibitedGameplaySeedId } from "./gerard-prohibited-gameplay.mjs";
 import { runImageStudio } from "./gerard-image-studio.mjs";
@@ -54,7 +54,7 @@ function decideMode(state = {}, inventory = {}) {
   if (forced && ["dream", "cultivate", "play", "symbiosis", "rest"].includes(forced)) {
     return { mode: forced, reason: "manual-override" };
   }
-  if (process.env.GERARD_TENTACLE === "production" && inventory.jobSearch && jobSearchDue(state)) {
+  if (process.env.GERARD_TENTACLE === "production" && inventory.jobSearch && jobSearchDue(state) && !inventory.ownerPriority) {
     return { mode: "cultivate", reason: "candidatures-check-due" };
   }
   const history = Array.isArray(state.history) ? state.history : [];
@@ -64,6 +64,7 @@ function decideMode(state = {}, inventory = {}) {
   // This cooldown concerns text harvesting, not proof of image generation.
   const boundedCooldownUntil = cooldownUntil;
   if (Number.isFinite(boundedCooldownUntil) && Date.now() < boundedCooldownUntil) return { mode: "symbiosis", reason: "ai-rate-limit-cooldown", retryAt: new Date(boundedCooldownUntil).toISOString() };
+  if (inventory.ownerPriority) return { mode: "cultivate", reason: "dated-owner-priority" };
   const backlog = inventory.activeHarvests ?? 0;
   const seedCount = inventory.seedCount ?? 0;
   const lastCultivate = [...recent].reverse().findIndex(x => x.mode === "cultivate");
@@ -87,7 +88,7 @@ function decideMode(state = {}, inventory = {}) {
   return { mode: "dream", reason: "idle-single-exploration" };
 }
 
-async function loadInventory() {
+async function loadInventory(state = {}) {
   let seeds = [];
   let activeHarvests = 0;
   try { seeds = await loadSeeds(); } catch (_) {}
@@ -96,7 +97,7 @@ async function loadInventory() {
     activeHarvests = (Array.isArray(data.harvests) ? data.harvests : [])
       .filter(x => x?.state !== "archived" && x?.state !== "composted" && x?.capability !== "candidature.draft" && typeof x?.content === "string" && x.content.trim()).length;
   } catch (_) {}
-  return { seedCount: seeds.length, jobSearch: seeds.some(isJobSearchSeed), activeHarvests };
+  return { ownerPriority: Boolean(pendingOwnerPriority(seeds, state)), seedCount: seeds.length, jobSearch: seeds.some(isJobSearchSeed), activeHarvests };
 }
 
 const MODE_INTENTS = {
@@ -395,7 +396,7 @@ async function runRealHarvest(selectedSeed, knowledgeOutput, operationId, state)
 
 async function main() {
   const state = await loadState();
-  const decision = decideMode(state, await loadInventory());
+  const decision = decideMode(state, await loadInventory(state));
   const mode = decision.mode;
   const intent = MODE_INTENTS[mode];
   state.lastDecision = { at: nowIso(), ...decision };
@@ -415,6 +416,10 @@ async function main() {
     const seeds = await loadSeeds();
     const selectedSeed = selectSeedForRotation(seeds, state);
     if (selectedSeed && !isJobSearchSeed(selectedSeed)) state.lastCultivatedSeedId = selectedSeed.seedId;
+    if (selectedSeed && selectedSeed === pendingOwnerPriority(seeds, state)) {
+      state.ownerPriorityAttempts = { ...(state.ownerPriorityAttempts || {}),
+        [selectedSeed.seedId]: selectedSeed.ownerPriority.requestedAt };
+    }
     if (selectedSeed) {
       const unfinished = await inspectUnfinishedParcel(selectedSeed.parcelId);
       console.log(JSON.stringify({event:"gerard.parcel-inventory.checked",parcelId:selectedSeed.parcelId,seedId:selectedSeed.seedId,unfinishedCount:unfinished.length,unfinished}));
