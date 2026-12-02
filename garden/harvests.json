@@ -1195,13 +1195,13 @@
       "privateContent": true
     },
     {
-      "harvestId": "gerard-cultivate-1796168322641-harvest",
-      "harvestedAt": "2026-12-01T23:38:54.452Z",
-      "seedId": "flute-et-reflute",
-      "parcelId": "flute-et-reflute",
-      "capability": "copy.generate",
       "route": "octopus->publisher-adapter",
       "state": "ready-to-offer",
+      "seedId": "flute-et-reflute",
+      "parcelId": "flute-et-reflute",
+      "harvestId": "gerard-cultivate-1796168322641-harvest",
+      "capability": "copy.generate",
+      "harvestedAt": "2026-12-01T23:38:54.452Z",
       "privateContent": true
     }
   ]
