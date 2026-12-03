@@ -261,12 +261,13 @@ jobs:
         run: node scripts/gerard-publication-diagnostics-run.mjs
 
       - name: Persist this tentacle’s changes
+        id: persist_delivery
         if: always() && steps.restore_private.outcome == 'success'
         working-directory: poulpe-fiction
         run: node scripts/gerard-private-runtime.mjs persist
 
       - name: Refresh learning after recovery delivery is persisted
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.tentacle == 'diffusion'
+        if: ${{ !cancelled() && steps.restore_private.outcome == 'success' && steps.persist_delivery.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run gerard-learning.yml --repo "$GITHUB_REPOSITORY" --ref main
