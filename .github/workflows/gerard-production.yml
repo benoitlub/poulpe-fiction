@@ -241,12 +241,16 @@ jobs:
           exit 1
 
       - name: Continue recovery with diffusion and learning
-        if: success() && github.event_name != 'schedule' && inputs.candidatures_only != true
+        if: ${{ !cancelled() && steps.persist_private.outcome == 'success' && steps.social_preparation.outcome == 'success' && inputs.candidatures_only != true }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
+          if ! jq -e '.candidate.status == "ready" and (.candidate.harvestId | type == "string" and length > 0)' poulpe-fiction/garden/gerard-metricool-prepared.json >/dev/null 2>&1; then
+            echo "No verified ready candidate; hourly diffusion remains available."
+            exit 0
+          fi
           gh workflow run gerard-runtime.yml --repo "$GITHUB_REPOSITORY" --ref main -f tentacle=diffusion
 
       - name: Upload logs
