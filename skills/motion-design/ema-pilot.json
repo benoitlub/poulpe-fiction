@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "parcelId": "flute-et-reflute",
+  "durationSeconds": 20,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "bpm": 120,
+  "cover": {
+    "path": "assets-import/books/flute-et-re-flute.jpg",
+    "sha256": "9a2be951e7630291bccf7754c8e3c72e5f637f50a5fdffcfefe8f3d38414c802"
+  },
+  "shots": [
+    {
+      "start": 0,
+      "end": 4,
+      "text": "Le monde était parfait.",
+      "motion": "grid-align"
+    },
+    {
+      "start": 4,
+      "end": 8,
+      "text": "Puis Ema a éternué.",
+      "motion": "grid-disrupt"
+    },
+    {
+      "start": 8,
+      "end": 12,
+      "text": "Une comédie de science-fiction",
+      "motion": "kinetic-type"
+    },
+    {
+      "start": 12,
+      "end": 16,
+      "text": "L'art de provoquer l'imprévu",
+      "motion": "cover-reveal"
+    },
+    {
+      "start": 16,
+      "end": 20,
+      "text": "FLÛTE ET RE-FLÛTE !",
+      "motion": "cover-hold"
+    }
+  ],
+  "audio": "original-procedural",
+  "publicationApproved": false,
+  "reviewRequired": true
+}
