@@ -418,6 +418,53 @@
           }
         }
       ]
+    },
+    {
+      "seedId": "motion-design-commercial",
+      "parcelId": "motion-design-commercial",
+      "title": "Studio Gérard · Prospects motion design",
+      "objective": "Identifier des organisations réelles ayant un besoin public observable de bande-annonce ou vidéo produit. Proposer des prestations produites par le studio autonome, pas la vente du temps de Benoît. Ne pas contacter sans autorisation; ne pas proposer de tarif non approuvé. Exiger un portfolio MP4 vérifié et revu avant proposition commerciale. Aucun coût initial.",
+      "firstHarvest": "Cinq organisations sourcées avec URL, date, besoin observable, canal professionnel et proposition adaptée. Séparer adéquation sectorielle et intention d'achat. Aucun prospect fictif.",
+      "knowledgeSlug": "benoit-lubert-professional",
+      "delivery": {
+        "recipient": "Benoît",
+        "mode": "propose-before-send",
+        "harvestState": "ready-to-offer"
+      },
+      "templates": [
+        {
+          "id": "client-acquisition",
+          "enabled": true,
+          "config": {
+            "clientId": "benoit-lubert",
+            "offer": "Vidéos promotionnelles et motion design procédural du studio Gérard",
+            "targetSectors": [
+              "édition indépendante",
+              "jeu indépendant",
+              "application",
+              "logiciel",
+              "startup"
+            ],
+            "keywords": [
+              "bande-annonce",
+              "lancement",
+              "trailer",
+              "appel à prestataires",
+              "motion design"
+            ],
+            "geographies": [
+              "France",
+              "Europe"
+            ],
+            "languages": [
+              "fr",
+              "en"
+            ],
+            "automaticOutreach": false,
+            "portfolioReviewRequired": true
+          }
+        }
+      ]
     }
   ]
 }
