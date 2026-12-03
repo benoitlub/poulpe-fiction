@@ -3,7 +3,7 @@ name: Gérard · Diffusion et courrier
 
 on:
   schedule:
-    - cron: '47 */3 * * *'
+    - cron: '47 * * * *'
     - cron: '7 */3 * * *'
   issues:
     types: [opened, reopened, edited]
@@ -35,7 +35,7 @@ jobs:
         run: node scripts/gerard-prohibited-metricool-relay.mjs
 
   delivery:
-    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '47 */3 * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'diffusion'))
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '47 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'diffusion'))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
