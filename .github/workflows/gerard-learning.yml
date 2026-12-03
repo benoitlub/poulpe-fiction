@@ -48,6 +48,14 @@ jobs:
         working-directory: poulpe-fiction
         run: node scripts/gerard-private-runtime.mjs hydrate
 
+      - name: Claim queued learning mission
+        id: mission
+        working-directory: poulpe-fiction
+        run: |
+          result=$(node scripts/gerard-mission-queue.mjs claim learning)
+          echo "id=$(jq -r '.id // empty' <<< "$result")" >> "$GITHUB_OUTPUT"
+          echo "attempt=$(jq -r '.attempts // empty' <<< "$result")" >> "$GITHUB_OUTPUT"
+
       - name: Read Publisher analytics with bounded retry
         id: analytics
         continue-on-error: true
@@ -55,6 +63,7 @@ jobs:
         run: node scripts/gerard-publisher-analytics.mjs
 
       - name: Update Gerard learning from verified outcomes
+        id: integrate
         working-directory: poulpe-fiction
         shell: bash
         run: |
@@ -71,6 +80,20 @@ jobs:
         run: node scripts/gerard-notion-memory.mjs
 
       - name: Persist this tentacle’s changes
+        id: persist_learning
         if: ${{ always() && steps.hydrate.outcome == 'success' }}
         working-directory: poulpe-fiction
         run: node scripts/gerard-private-runtime.mjs persist
+
+      - name: Settle queued learning mission
+        if: ${{ always() && steps.mission.outputs.id != '' }}
+        working-directory: poulpe-fiction
+        env:
+          MISSION_ID: ${{ steps.mission.outputs.id }}
+          ATTEMPT: ${{ steps.mission.outputs.attempt }}
+          INTEGRATED: ${{ steps.integrate.outcome }}
+          PERSISTED: ${{ steps.persist_learning.outcome }}
+        run: |
+          ok=false
+          if [ "$INTEGRATED" = success ] && [ "$PERSISTED" = success ]; then ok=true; fi
+          node scripts/gerard-mission-queue.mjs finish "$MISSION_ID" learning "$ATTEMPT" "$ok" "workflow:$GITHUB_RUN_ID:$INTEGRATED:$PERSISTED"
