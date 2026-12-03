@@ -26,7 +26,8 @@ export function integrateLearningCycle(previous, decision, publication, analytic
   const d = decision ?? {};
   const p = publication ?? {};
   const a = analytics ?? {};
-  const delivery = p.delivery ?? { status: 'not-attempted' };
+  const correlated = Boolean(clean(d.harvestId) && clean(d.harvestId) === clean(p.harvestId));
+  const delivery = correlated ? (p.delivery ?? { status: 'not-attempted' }) : { status: 'not-attempted', reason: 'unmatched-harvest' };
   const status = delivery.status ?? 'not-attempted';
   const identity = clean(d.harvestId) ?? clean(d.seedId) ?? null;
   const experiment = clean(d.deliberation?.chosen?.id) ?? 'new-angle';
@@ -65,7 +66,7 @@ export function integrateLearningCycle(previous, decision, publication, analytic
   const suggestedCategory = suggestEditorialCategory(creativeAssets);
   const guidance = {
     ...(old.guidance ?? {}), seedId: d.seedId ?? old.guidance?.seedId ?? null,
-    chosenExperiment: experiment,
+    chosenExperiment: correlated && ['transport-failed', 'transport-blocked'].includes(outcome) ? 'explore' : experiment,
     nextExperiment: ['transport-failed', 'transport-blocked'].includes(outcome) ? 'Diagnose failed transport before another attempt.'
       : (d.previousSelectionsOfSameCopy ?? 0) > 0 ? 'Test a distinct creative angle; keep earlier posts unchanged.'
       : 'Explore an angle, observe actual delivery and await comparable verified analytics.',
@@ -89,6 +90,7 @@ export function integrateAdaptiveEvidence(learning, decision, publication, now =
   const parcelId = typeof decision?.parcelId === 'string' ? decision.parcelId.trim() : '';
   const cycleId = String(decision?.operationId ?? decision?.cycleId ?? '').trim();
   const status = publication?.delivery?.status;
+  if (!clean(decision?.harvestId) || clean(decision.harvestId) !== clean(publication?.harvestId)) return { ...learning, adaptiveEvidence: { status: 'unmatched-harvest' } };
   if (!parcelId || !cycleId || typeof status !== 'string' || !status.trim()) {
     return { ...learning, adaptiveEvidence: { ...(learning?.adaptiveEvidence ?? {}), status: 'insufficient-evidence' } };
   }
