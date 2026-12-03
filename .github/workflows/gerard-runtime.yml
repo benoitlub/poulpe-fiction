@@ -270,7 +270,10 @@ jobs:
         if: ${{ !cancelled() && steps.restore_private.outcome == 'success' && steps.persist_delivery.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run gerard-learning.yml --repo "$GITHUB_REPOSITORY" --ref main
+        working-directory: poulpe-fiction
+        run: |
+          node scripts/gerard-mission-queue.mjs enqueue "learn-delivery-${GITHUB_RUN_ID}" learn
+          gh workflow run gerard-learning.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   outreach:
     if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '7 */3 * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'courrier'))
