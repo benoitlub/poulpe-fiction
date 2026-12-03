@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       prohibited_media: ${{ steps.prohibited_media.outputs.ready }}
+      persisted: ${{ steps.persist_studio.outcome }}
     concurrency:
       group: gerard-studio
       cancel-in-progress: false
@@ -216,6 +217,7 @@ jobs:
           key: gerard-studio-files-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Persist private studio snapshots
+        id: persist_studio
         if: ${{ !cancelled() && (steps.studio_cycle.outcome == 'success' || steps.studio_cycle.outcome == 'failure') }}
         working-directory: poulpe-fiction
         env:
@@ -236,7 +238,7 @@ jobs:
 
   expose_prohibited_mp4:
     needs: studio
-    if: needs.studio.outputs.prohibited_media == 'true'
+    if: needs.studio.outputs.prohibited_media == 'true' && needs.studio.outputs.persisted == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
