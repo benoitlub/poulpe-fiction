@@ -34,6 +34,10 @@ jobs:
         with:
           node-version: 20
 
+      - name: Validate autonomous learning contracts
+        working-directory: poulpe-fiction
+        run: node --test tests/gerard-autonomous-learning-v2.test.mjs
+
       - name: Install snapshot database client
         run: |
           npm install --prefix "$RUNNER_TEMP/gerard-db" --no-audit --no-fund --ignore-scripts pg@8.22.0
