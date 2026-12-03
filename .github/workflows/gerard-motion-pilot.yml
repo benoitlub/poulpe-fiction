@@ -1,0 +1,36 @@
+name: Gérard · Motion design pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/gerard-motion-pilot.yml'
+      - 'scripts/gerard-motion-render.mjs'
+      - 'skills/motion-design/ema-pilot.json'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: gerard-motion-pilot
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y ffmpeg
+      - run: node scripts/gerard-motion-render.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ema-motion-review
+          path: |
+            motion-output/short.mp4
+            motion-output/contact.jpg
+            motion-output/report.json
+          if-no-files-found: error
+          retention-days: 7
