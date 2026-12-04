@@ -316,9 +316,22 @@ function Lock({ x, y, open, blocked }: { x: number; y: number; open: boolean; bl
   );
 }
 
+// Accessories represent observed work, not permanent hamster identities.
+function missionAccessory(mission: GardenMission | undefined): string | null {
+  if (!mission || !["running", "retrying"].includes(mission.status)) return null;
+  const task = mission.currentStep.toLowerCase();
+  if (/gmail|courrier|mail|attachment|pièce jointe/.test(task)) return "✉";
+  if (/video|vidéo|montage|render|ffmpeg/.test(task)) return "🎬";
+  if (/audio|piper|voix/.test(task)) return "🎧";
+  if (/archive|stockage|catalogue|asset/.test(task)) return "📦";
+  if (/recherche|search|audit|verify|vérif/.test(task)) return "🔍";
+  return null;
+}
+
 function Gege({ role, mission, reducedMotion, spriteTick, hit, dimmed }: { role: AgentRole; mission: GardenMission | undefined; reducedMotion: boolean; spriteTick: number; hit: object; dimmed: boolean }) {
   const v = ROLE_VISUALS[role];
   const pose = poseFor(mission, role);
+  const accessory = missionAccessory(mission);
   const travelling = role === "passeur" && pose === "scurry";
   const path = canalPath(v.home);
   return (
@@ -334,6 +347,7 @@ function Gege({ role, mission, reducedMotion, spriteTick, hit, dimmed }: { role:
         <ellipse className="g-select-ring" cx="0" cy="0" rx="26" ry="9" fill="none" stroke={v.tone} strokeWidth="2.5" />
         <Sprite name={SPRITE_BY_ROLE[role]} frame={spriteTick + ROLE_ORDER.indexOf(role) * 3}
           width={66} height={66} x={-33} y={-59} />
+        {accessory && <text x="24" y="-45" fontSize="19" textAnchor="middle" pointerEvents="none">{accessory}</text>}
         {mission?.status === "completed" && (
           <g className="g-flower-open" transform="translate(22 -4)">
             {[0, 72, 144, 216, 288].map((a) => (

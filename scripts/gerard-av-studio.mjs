@@ -154,11 +154,18 @@ export async function studioMission(
     kind === "video" &&
     typeof declaration.config?.videoAssetId === "string" &&
     declaration.config.videoAssetId.trim().length > 0;
+  const shots = declaration.config?.shotAssetIds;
+  const useShots = shots !== undefined;
+  if (useShots && (kind !== "video" || useVideoSource || v.assetId ||
+    !Array.isArray(shots) || shots.length < 2 || shots.length > 6 ||
+    new Set(shots).size !== shots.length ||
+    !shots.every(id => typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,149}$/.test(id))))
+    throw new Error("studio-shot-assets-invalid");
   const capability = `${kind}.studio`;
   const resources = [capability];
   // These flags are explicit decisions, not inferred from a connected provider.
   if (v.allowMistralText === true) resources.push("mistral.text");
-  if (!useVideoSource && v.allowMistralImage === true)
+  if (!useVideoSource && !useShots && v.allowMistralImage === true)
     resources.push("mistral.image");
   if (
     ![seed.seedId, seed.parcelId, operationId].every(
@@ -186,12 +193,12 @@ export async function studioMission(
           title: v.title || seed.title,
           durationSeconds:
             v.durationSeconds ?? template.defaults.durationSeconds ?? 20,
-          ...(useVideoSource
+          ...(useShots ? { shotAssetIds: shots } : useVideoSource
             ? { videoAssetId: declaration.config.videoAssetId }
             : v.assetId
               ? { assetId: v.assetId }
               : {}),
-          ...(!useVideoSource && v.subject
+          ...(!useVideoSource && !useShots && v.subject
             ? { imagePrompt: studioImagePrompt(v) }
             : {}),
           ...(v.segments
