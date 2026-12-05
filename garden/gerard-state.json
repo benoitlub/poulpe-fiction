@@ -3,17 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "symbiosis",
-  "lastRunAt": "2026-12-05T02:54:58.939Z",
-  "lastSeedId": "benoit-job-search",
-  "lastCultivatedSeedId": "gerard-restart-2026-10-04",
+  "lastMode": "cultivate",
+  "lastRunAt": "2026-12-05T11:56:46.544Z",
+  "lastSeedId": "yael-prospection",
+  "lastCultivatedSeedId": "yael-prospection",
   "history": [
-    {
-      "at": "2026-11-27T23:27:31.661Z",
-      "mode": "cultivate",
-      "result": "ok",
-      "operationId": "gerard-cultivate-1795822049599"
-    },
     {
       "at": "2026-11-28T07:48:10.820Z",
       "mode": "symbiosis",
@@ -125,20 +119,17 @@
     {
       "at": "2026-12-05T02:54:58.939Z",
       "mode": "symbiosis",
-      "operationId": "gerard-symbiosis-1796439298523",
-      "result": "ok"
+      "result": "ok",
+      "operationId": "gerard-symbiosis-1796439298523"
+    },
+    {
+      "at": "2026-12-05T11:56:46.544Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1796471789643",
+      "result": "failed"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-18T20:31:06.006Z",
-      "mode": "cultivate",
-      "seedId": "onlyfeuch-agency",
-      "outcome": "ok",
-      "decision": "harvest-produced",
-      "parcelId": "onlyfeuch-agency",
-      "operationId": "gerard-cultivate-1795033856282"
-    },
     {
       "at": "2026-11-19T02:34:41.695Z",
       "mode": "cultivate",
@@ -515,14 +506,112 @@
     },
     {
       "at": "2026-12-05T02:54:58.939Z",
-      "operationId": "gerard-symbiosis-1796439298523",
       "mode": "symbiosis",
-      "outcome": "ok"
+      "outcome": "ok",
+      "operationId": "gerard-symbiosis-1796439298523"
+    },
+    {
+      "at": "2026-12-05T11:56:46.544Z",
+      "operationId": "gerard-cultivate-1796471789643",
+      "mode": "cultivate",
+      "outcome": "failed",
+      "decision": "harvest-failed",
+      "seedId": "yael-prospection",
+      "parcelId": "project-yael-prospection",
+      "code": "gemini-text-incomplete-content"
     }
   ],
   "lastResult": {
-    "at": "2026-12-05T02:54:58.938Z",
-    "mode": "symbiosis",
-    "status": "ok"
+    "status": "failed",
+    "harvestMode": "garden-prepare-bag",
+    "operationId": "gerard-cultivate-1796471789643",
+    "seedId": "yael-prospection",
+    "parcelId": "project-yael-prospection",
+    "phase": "knowledge",
+    "knowledge": {
+      "status": "completed",
+      "verified": true,
+      "slug": "yael-prequalification-de-prospects",
+      "source": "notion"
+    },
+    "delivery": {
+      "mode": "propose-before-send"
+    },
+    "decision": "harvest-failed",
+    "octopus": {
+      "status": "ok",
+      "httpStatus": 200,
+      "payload": {
+        "operationId": "gerard-cultivate-1796471789643-knowledge",
+        "status": "completed",
+        "output": {
+          "capability": "knowledge.search",
+          "slug": "yael-prequalification-de-prospects",
+          "source": "notion",
+          "verified": true,
+          "itemCount": 1,
+          "diagnostics": {
+            "connected": true,
+            "totalItems": 37,
+            "matchedItems": 1,
+            "discoveredItems": 36,
+            "digestedItems": 1
+          }
+        },
+        "missionId": "gerard-cultivate-1796471789643-knowledge",
+        "contextId": "project-yael-prospection",
+        "adapterId": "publisher",
+        "lifecycle": {
+          "missionId": "gerard-cultivate-1796471789643-knowledge",
+          "state": "completed",
+          "createdAt": "2026-12-05T11:56:29.977Z",
+          "updatedAt": "2026-12-05T11:56:44.014Z"
+        }
+      }
+    },
+    "harvest": {
+      "status": "failed",
+      "httpStatus": 200,
+      "payload": {
+        "operationId": "gerard-cultivate-1796471789643-harvest",
+        "status": "failed",
+        "output": {
+          "capability": "copy.generate"
+        },
+        "missionId": "gerard-cultivate-1796471789643-harvest",
+        "contextId": "project-yael-prospection",
+        "adapterId": "publisher-text",
+        "lifecycle": {
+          "missionId": "gerard-cultivate-1796471789643-harvest",
+          "state": "failed",
+          "createdAt": "2026-12-05T11:56:44.334Z",
+          "updatedAt": "2026-12-05T11:56:46.542Z"
+        }
+      },
+      "provider": {
+        "code": "gemini-text-incomplete-content",
+        "reason": "output-budget-exceeded"
+      },
+      "verification": {
+        "seedId": "yael-prospection",
+        "parcelId": "project-yael-prospection",
+        "operationId": "gerard-cultivate-1796471789643-harvest",
+        "capability": "copy.generate",
+        "completed": false,
+        "simulated": false,
+        "contentLength": 0,
+        "route": "octopus->publisher-adapter"
+      }
+    },
+    "toolPreparation": {
+      "at": "2026-12-05T11:56:29.644Z",
+      "operationId": "gerard-tools-39e8cb033279038208ecc7eb04e2012cfd76aa13-1796471789644",
+      "seedId": "yael-prospection",
+      "parcelId": "project-yael-prospection",
+      "reused": false,
+      "itemCount": 12,
+      "status": "prepared",
+      "source": "publisher-observatory-neon"
+    }
   }
 }
