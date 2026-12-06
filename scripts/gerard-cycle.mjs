@@ -422,7 +422,7 @@ async function main() {
     const seeds = await loadSeeds();
     const selectedSeed = selectSeedForRotation(seeds, state);
     if (selectedSeed && !isJobSearchSeed(selectedSeed)) state.lastCultivatedSeedId = selectedSeed.seedId;
-    if (selectedSeed && selectedSeed === pendingOwnerPriority(seeds, state)) {
+    if (selectedSeed && selectedSeed === pendingOwnerPriority(seeds, state) && selectedSeed.ownerPriority?.persistent !== true) {
       state.ownerPriorityAttempts = { ...(state.ownerPriorityAttempts || {}),
         [selectedSeed.seedId]: selectedSeed.ownerPriority.requestedAt };
     }
@@ -448,6 +448,17 @@ async function main() {
       result = { status: "failed", operationId, decision: "no-active-seed" };
     } else if (isJobSearchSeed(selectedSeed)) {
       result = await runCandidatures(selectedSeed, state, operationId);
+      if (selectedSeed.ownerPriority?.persistent === true) {
+        const previous = state.ownerPriorityProgress?.[selectedSeed.seedId];
+        const same = previous?.requestedAt === selectedSeed.ownerPriority.requestedAt;
+        const completed = (same && previous.completed === true) ||
+          (result.studio?.evidence?.fileVerified === true && result.studio?.reused === false && result.studio?.status === "ready-for-review") ||
+          Boolean(result.persistedHarvest && result.status === "ok");
+        state.ownerPriorityProgress = {...state.ownerPriorityProgress, [selectedSeed.seedId]: {
+          requestedAt:selectedSeed.ownerPriority.requestedAt, completed, lastAttemptAt:nowIso(),
+          retryAt:new Date(Date.now()+12*3600000).toISOString(), decision:result.decision
+        }};
+      }
       state.lastSeedId = selectedSeed.seedId;
     } else if (selectedSeed.imageStudioOnly === true ||
         selectedSeed.templates?.some(t => ["audio-studio", "video-studio"].includes(t.id) && t.enabled !== false)) {
@@ -473,7 +484,7 @@ async function main() {
           if (selectedSeed.seedId === prohibitedGameplaySeedId) await prepareProhibitedGameplay();
           const studio = await runParcelStudio(selectedSeed,{kind,operationId:studioId,outputDir,creativeFeedback,benchmarks});
           result = { status:studio.status === "ready-for-review" ? "ok" : studio.status === "deferred" ? "deferred" : "failed", operationId, seedId:selectedSeed.seedId, parcelId:selectedSeed.parcelId,
-            decision:studio.status === "ready-for-review" ? "studio-files-ready-for-review" : "studio-production-blocked", studio, published:false };
+            decision:studio.status === "ready-for-review" ? (studio.reused ? "studio-existing-files-verified" : "studio-files-ready-for-review") : "studio-production-blocked", studio, published:false };
         } catch (error) {
           result = {status:"failed",operationId,seedId:selectedSeed.seedId,parcelId:selectedSeed.parcelId,decision:"studio-production-failed",error:String(error).slice(0,180),published:false};
         }
