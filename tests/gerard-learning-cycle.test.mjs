@@ -5,7 +5,7 @@ import { applyMetricoolFeedback } from '../scripts/gerard-social-feedback.mjs';
 
 const decision = { seedId: 'terra', harvestId: 'h-1', copyText: 'TERRA',
   deliberation: { chosen: { id: 'video-angle', hypothesis: 'Video may reach new readers.' } } };
-const publication = { delivery: { status: 'queued', providerPostId: 'p-1' } };
+const publication = { harvestId: 'h-1', delivery: { status: 'queued', providerPostId: 'p-1' } };
 
 test('keeps earlier learning and tracks a pending experiment without claiming results', () => {
   const old = { memories: ['do not erase'], observations: [{ kind: 'old' }],
@@ -37,7 +37,7 @@ test('only harvest-attributed, verified provider evidence completes an experimen
 
 test('a verified sent receipt creates a pending experiment, not an audience success', () => {
   const delivery = {status:'confirmed-published',postId:'provider-post-1',providerStatus:'sent'};
-  const result=integrateLearningCycle({},decision,{delivery},{},{},'2026-11-02T12:00:00Z');
+  const result=integrateLearningCycle({},decision,{harvestId: 'h-1', delivery},{},{},'2026-11-02T12:00:00Z');
   assert.equal(result.observations.at(-1).outcome,'transport-accepted');
   assert.equal(result.pendingExperiments.length,1);
   assert.equal(result.pendingExperiments[0].assessment,'awaiting-verified-attributed-metrics');
@@ -45,13 +45,13 @@ test('a verified sent receipt creates a pending experiment, not an audience succ
 });
 test('a publication label alone is not a verified provider receipt', () => {
   for(const delivery of [{status:'confirmed-published'},{status:'confirmed-published',postId:'provider-post-1',providerStatus:'draft'}]) {
-    const result=integrateLearningCycle({},decision,{delivery},{},{},'2026-11-02T12:00:00Z');
+    const result=integrateLearningCycle({},decision,{harvestId: 'h-1', delivery},{},{},'2026-11-02T12:00:00Z');
     assert.equal(result.observations.at(-1).outcome,'not-verified');
     assert.equal(result.pendingExperiments.length,0);
   }
 });
 test('an authorization block is recorded as a block, never as a poor audience result', () => {
-  const result=integrateLearningCycle({},decision,{delivery:{status:'blocked',reason:'TOKEN_MISSING'}},{},{},'2026-11-02T12:00:00Z');
+  const result=integrateLearningCycle({},decision,{harvestId: 'h-1', delivery:{status:'blocked',reason:'TOKEN_MISSING'}},{},{},'2026-11-02T12:00:00Z');
   assert.equal(result.observations.at(-1).outcome,'transport-blocked');
   assert.match(result.guidance.nextExperiment,/Diagnose/);
   assert.equal(result.pendingExperiments.length,0);

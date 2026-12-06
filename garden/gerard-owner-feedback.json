@@ -95,6 +95,27 @@
         "Ne pas engager de nouvelle dépense ni activer un service payant."
       ],
       "status": "accepted-for-learning"
+    },
+    {
+      "id": "benoit-flute-tiktok-shorts-2026-12-06",
+      "source": "owner-reviewed-github",
+      "ownerGitHub": "benoitlub",
+      "approvedAt": "2026-12-06",
+      "parcelId": "flute-et-reflute",
+      "assetType": "short-video",
+      "evaluation": {
+        "summary": "Benoît demande de privilégier TikTok et de préparer aussi YouTube Shorts. Les dernières demandes de programmation vérifiées ne proposaient que Facebook."
+      },
+      "creativeGuidance": [
+        "Prioriser le premier teaser vertical de FLÛTE ET RE-FLÛTE ! pour TikTok. Partir du rush Morphic déjà reçu et de la couverture officielle.",
+        "Préparer le même montage pour YouTube Shorts avec un titre et une description adaptés. Vérifier la connexion et les droits de diffusion de la chaîne avant toute remise.",
+        "Demander un MP4 final vérifié, puis un identifiant fournisseur et une date pour chaque programmation confirmée. Si une étape bloque, consigner le motif précis."
+      ],
+      "prohibitedActions": [
+        "Respecter les destinations déjà autorisées. Le relais mail n’autorise pas YouTube.",
+        "Éviter toute dépense et toute modification des posts déjà programmés."
+      ],
+      "status": "accepted-for-learning"
     }
   ],
   "publicationRotation": {
