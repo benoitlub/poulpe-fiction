@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: f7e066b60dc30b2525beb49351a88361ba73da72
+          ref: ce7964d1fedc26a5a65498c20c153336796135ee
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
