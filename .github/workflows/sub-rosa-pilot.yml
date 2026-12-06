@@ -1,0 +1,24 @@
+name: SUB ROSA private identity pilot
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sub-rosa-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: benoitlub/sub-rosa
+          ref: f7e066b60dc30b2525beb49351a88361ba73da72
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node pilot/probe.mjs 'Gérard'
