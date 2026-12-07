@@ -49,9 +49,10 @@ test('clock and fallback race for one database slot; an unverified outcome is ne
     assert.match(sql, /INTERVAL '45 minutes'/);
     assert.match(sql, /ON CONFLICT \(slot\) DO NOTHING/);
     const [slot] = params;
-    if (slots.has(slot) || [...slots.values()].some(t => asOf - t < 45 * 60 * 1000)) return { rowCount: 0 };
+    if (slots.has(slot)) return { rows: [{ disposition: 'already-claimed' }] };
+    if ([...slots.values()].some(t => asOf - t < 45 * 60 * 1000)) return { rows: [{ disposition: 'minimum-spacing' }] };
     slots.set(slot, asOf);
-    return { rowCount: 1 };
+    return { rows: [{ disposition: 'claimed' }] };
   } }; } };
   const races = await Promise.all(['42', '43'].map(runId => claimAutomaticDelivery(pool, { now: time, runId })));
   assert.equal(races.filter(row => row.claimed).length, 1);
@@ -65,7 +66,7 @@ test('clock and fallback race for one database slot; an unverified outcome is ne
   asOf = Date.parse('2026-12-07T08:46Z');
   assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '47' })).claimed, true);
   asOf += 2 * 60 * 1000;
-  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '48' })).claimed, false, 'no adjacent-slot burst');
+  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '48' })).disposition, 'minimum-spacing', 'no adjacent-slot burst');
 });
 
 test('automatic claim gates the existing delivery lane and never gates or triggers Courrier', async () => {

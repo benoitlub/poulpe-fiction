@@ -51,15 +51,23 @@ export async function claimAutomaticDelivery(pool, { now, runId }) {
     )`);
     // Never re-run an ambiguous slot. Also avoid two automatic passes in
     // quick succession when an old job starts just before the next slot.
-    const claim = await client.query(`INSERT INTO gerard_delivery_slots (slot, run_id, claimed_at)
-      SELECT $1, $2, clock_timestamp()
+    const result = await client.query(`WITH claim AS (
+      INSERT INTO gerard_delivery_slots (slot, run_id, claimed_at)
+      SELECT $1::timestamptz, $2::text, clock_timestamp()
       WHERE NOT EXISTS (
         SELECT 1 FROM gerard_delivery_slots
         WHERE claimed_at > clock_timestamp() - INTERVAL '45 minutes'
       )
-      ON CONFLICT (slot) DO NOTHING RETURNING slot`, [slot, runId]);
+      ON CONFLICT (slot) DO NOTHING RETURNING slot
+    )
+    SELECT CASE
+      WHEN EXISTS (SELECT 1 FROM claim) THEN 'claimed'
+      WHEN EXISTS (SELECT 1 FROM gerard_delivery_slots WHERE slot = $1::timestamptz) THEN 'already-claimed'
+      ELSE 'minimum-spacing'
+    END AS disposition`, [slot, runId]);
+    const disposition = result.rows[0].disposition;
     await client.query('COMMIT');
-    return { slot, claimed: claim.rowCount === 1 };
+    return { slot, claimed: disposition === 'claimed', disposition };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
