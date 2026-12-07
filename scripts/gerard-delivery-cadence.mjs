@@ -39,16 +39,31 @@ export function acceptsSlotClaim(eventName, event) {
 export async function claimAutomaticDelivery(pool, { now, runId }) {
   const slot = currentDeliverySlot(now);
   if (!/^\d+$/.test(runId ?? '')) throw new Error('invalid-delivery-run-id');
-  await pool.query(`CREATE TABLE IF NOT EXISTS gerard_delivery_slots (
-    slot timestamptz PRIMARY KEY,
-    run_id text NOT NULL,
-    claimed_at timestamptz NOT NULL DEFAULT now()
-  )`);
-  // Claim is intentionally not released after errors: once an authorized
-  // delivery attempt starts, only an independent receipt can clear ambiguity.
-  const claim = await pool.query(`INSERT INTO gerard_delivery_slots (slot, run_id)
-    VALUES ($1, $2) ON CONFLICT (slot) DO NOTHING RETURNING slot`, [slot, runId]);
-  return { slot, claimed: claim.rowCount === 1 };
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Serialize table initialization and claims from neighboring slots too.
+    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [20261207, 47]);
+    await client.query(`CREATE TABLE IF NOT EXISTS gerard_delivery_slots (
+      slot timestamptz PRIMARY KEY,
+      run_id text NOT NULL,
+      claimed_at timestamptz NOT NULL DEFAULT now()
+    )`);
+    // Never re-run an ambiguous slot. Also avoid two automatic passes in
+    // quick succession when an old job starts just before the next slot.
+    const claim = await client.query(`INSERT INTO gerard_delivery_slots (slot, run_id, claimed_at)
+      SELECT $1, $2, clock_timestamp()
+      WHERE NOT EXISTS (
+        SELECT 1 FROM gerard_delivery_slots
+        WHERE claimed_at > clock_timestamp() - INTERVAL '45 minutes'
+      )
+      ON CONFLICT (slot) DO NOTHING RETURNING slot`, [slot, runId]);
+    await client.query('COMMIT');
+    return { slot, claimed: claim.rowCount === 1 };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
 }
 
 async function main() {

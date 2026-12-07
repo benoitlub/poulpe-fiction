@@ -41,18 +41,31 @@ test('only successful scheduled main signals from known same-repository workflow
 
 test('clock and fallback race for one database slot; an unverified outcome is never retried automatically', async () => {
   const slots = new Map();
-  const pool = { async query(sql, params) {
+  let asOf = time;
+  const pool = { async connect() { return { release() {}, async query(sql, params) {
+    if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql)) return;
+    if (/pg_advisory_xact_lock/.test(sql)) return;
     if (!params) { assert.match(sql, /IF NOT EXISTS gerard_delivery_slots/); return; }
+    assert.match(sql, /INTERVAL '45 minutes'/);
     assert.match(sql, /ON CONFLICT \(slot\) DO NOTHING/);
-    const [slot, runId] = params;
-    if (slots.has(slot)) return { rowCount: 0 };
-    slots.set(slot, runId);
+    const [slot] = params;
+    if (slots.has(slot) || [...slots.values()].some(t => asOf - t < 45 * 60 * 1000)) return { rowCount: 0 };
+    slots.set(slot, asOf);
     return { rowCount: 1 };
-  } };
+  } }; } };
   const races = await Promise.all(['42', '43'].map(runId => claimAutomaticDelivery(pool, { now: time, runId })));
   assert.equal(races.filter(row => row.claimed).length, 1);
-  assert.equal((await claimAutomaticDelivery(pool, { now: time + 51 * 60 * 1000, runId: '44' })).claimed, false);
-  assert.equal((await claimAutomaticDelivery(pool, { now: time + 54 * 60 * 1000, runId: '45' })).claimed, true);
+  asOf = time + 20 * 60 * 1000;
+  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '44' })).claimed, false);
+  asOf = time + 51 * 60 * 1000;
+  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '45' })).claimed, false, 'no same-slot retry even after spacing window');
+  asOf = time + 54 * 60 * 1000;
+  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '46' })).claimed, true);
+  slots.clear();
+  asOf = Date.parse('2026-12-07T08:46Z');
+  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '47' })).claimed, true);
+  asOf += 2 * 60 * 1000;
+  assert.equal((await claimAutomaticDelivery(pool, { now: asOf, runId: '48' })).claimed, false, 'no adjacent-slot burst');
 });
 
 test('automatic claim gates the existing delivery lane and never gates or triggers Courrier', async () => {
