@@ -2,6 +2,12 @@
 name: Gérard · Diffusion et courrier
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gerard-runtime.yml"
+      - "scripts/gerard-ema-mail-studio.mjs"
+      - "scripts/render-ema-teaser.py"
   schedule:
     - cron: '47 * * * *'
     - cron: '7 */3 * * *'
@@ -334,7 +340,7 @@ jobs:
           gh workflow run gerard-learning.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   outreach:
-    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '7 */3 * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'courrier'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule == '7 */3 * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'courrier'))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
@@ -436,6 +442,7 @@ jobs:
           echo "A success means a verified render or a still-retained uploaded render. No publication is performed. If blocked, inspect the Ema intake step's exact error." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Send at most three Gérard outreach messages with Benoît in CC
+        if: github.event_name != 'push'
         working-directory: poulpe-fiction
         run: node scripts/gerard-autonomous-mail.mjs
 
