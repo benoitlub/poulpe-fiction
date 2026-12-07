@@ -1,0 +1,77 @@
+import { createRequire } from 'node:module';
+import { appendFile, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const HOUR_MS = 60 * 60 * 1000;
+const DELIVERY_MINUTE = 47;
+const SOURCES = new Map([
+  ['Gérard · Production', '.github/workflows/gerard-production.yml'],
+  ['Gérard · Studio', '.github/workflows/gerard-studio.yml'],
+  ['Gérard · Apprentissage et mémoire', '.github/workflows/gerard-learning.yml'],
+]);
+
+// Recover only the currently due hourly slot. Never replay a backlog or
+// advance the external delivery schedule before its original UTC minute.
+export function currentDeliverySlot(now) {
+  const offset = DELIVERY_MINUTE * 60 * 1000;
+  if (!Number.isSafeInteger(now) || now < offset) throw new Error('invalid-delivery-clock');
+  return new Date(Math.floor((now - offset) / HOUR_MS) * HOUR_MS + offset).toISOString();
+}
+
+export function acceptsBackupSource(eventName, event, repository, now) {
+  if (eventName !== 'workflow_run') return false;
+  const source = event.workflow_run;
+  if (typeof repository !== 'string' || !repository || event.action !== 'completed' ||
+    source?.event !== 'schedule' || source.status !== 'completed' ||
+    source.conclusion !== 'success' || source.head_branch !== 'main' ||
+    source.repository?.full_name !== repository || source.head_repository?.full_name !== repository ||
+    !SOURCES.has(source.name) || source.path !== SOURCES.get(source.name)) return false;
+  const completed = Date.parse(source.updated_at);
+  return Number.isFinite(completed) && completed <= now && now - completed <= 15 * 60 * 1000;
+}
+
+export function acceptsSlotClaim(eventName, event) {
+  return eventName === 'schedule' && event.schedule === '47 * * * *' ||
+    eventName === 'workflow_dispatch' && event.inputs?.tentacle === 'diffusion-automatique';
+}
+
+export async function claimAutomaticDelivery(pool, { now, runId }) {
+  const slot = currentDeliverySlot(now);
+  if (!/^\d+$/.test(runId ?? '')) throw new Error('invalid-delivery-run-id');
+  await pool.query(`CREATE TABLE IF NOT EXISTS gerard_delivery_slots (
+    slot timestamptz PRIMARY KEY,
+    run_id text NOT NULL,
+    claimed_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  // Claim is intentionally not released after errors: once an authorized
+  // delivery attempt starts, only an independent receipt can clear ambiguity.
+  const claim = await pool.query(`INSERT INTO gerard_delivery_slots (slot, run_id)
+    VALUES ($1, $2) ON CONFLICT (slot) DO NOTHING RETURNING slot`, [slot, runId]);
+  return { slot, claimed: claim.rowCount === 1 };
+}
+
+async function main() {
+  const env = process.env;
+  const now = Date.now();
+  const event = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, 'utf8'));
+  if (process.argv[2] === 'validate-source') {
+    const valid = acceptsBackupSource(env.GITHUB_EVENT_NAME, event, env.GITHUB_REPOSITORY, now);
+    await appendFile(env.GITHUB_OUTPUT, `valid=${valid}\n`);
+    return;
+  }
+  if (!acceptsSlotClaim(env.GITHUB_EVENT_NAME, event)) {
+    await appendFile(env.GITHUB_OUTPUT, 'claimed=false\n');
+    return;
+  }
+  if (!env.DATABASE_URL || !env.GERARD_PUBLISHER_DB_PACKAGE) throw new Error('delivery-slot-database-not-configured');
+  const { Pool } = createRequire(resolve(env.GERARD_PUBLISHER_DB_PACKAGE))('pg');
+  const pool = new Pool({ connectionString: env.DATABASE_URL });
+  try {
+    const receipt = await claimAutomaticDelivery(pool, { now, runId: env.GITHUB_RUN_ID });
+    console.log(JSON.stringify({ event: 'gerard.delivery-slot', trigger: env.GITHUB_EVENT_NAME, ...receipt }));
+    await appendFile(env.GITHUB_OUTPUT, `claimed=${receipt.claimed}\n`);
+  } finally { await pool.end(); }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
