@@ -1195,13 +1195,13 @@
       "privateContent": true
     },
     {
-      "harvestId": "candidature-1987b3ef3f875413e754",
-      "harvestedAt": "2026-12-07T02:33:22.440Z",
-      "seedId": "benoit-job-search",
-      "parcelId": "benoit-career",
-      "capability": "candidature.draft",
       "route": "publisher->poulpe-fiction",
       "state": "ready-to-review",
+      "seedId": "benoit-job-search",
+      "parcelId": "benoit-career",
+      "harvestId": "candidature-1987b3ef3f875413e754",
+      "capability": "candidature.draft",
+      "harvestedAt": "2026-12-07T02:33:22.440Z",
       "privateContent": true
     }
   ]

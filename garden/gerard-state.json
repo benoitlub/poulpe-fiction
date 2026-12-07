@@ -3,17 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "cultivate",
-  "lastRunAt": "2026-12-07T02:33:22.446Z",
+  "lastMode": "symbiosis",
+  "lastRunAt": "2026-12-07T13:23:42.666Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "benoit-client-acquisition",
   "history": [
-    {
-      "at": "2026-11-30T00:14:15.646Z",
-      "mode": "cultivate",
-      "result": "ok",
-      "operationId": "gerard-cultivate-1795997653058"
-    },
     {
       "at": "2026-11-30T08:26:33.517Z",
       "mode": "symbiosis",
@@ -125,17 +119,17 @@
     {
       "at": "2026-12-07T02:33:22.446Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1796610800300",
+      "result": "ok",
+      "operationId": "gerard-cultivate-1796610800300"
+    },
+    {
+      "at": "2026-12-07T13:23:42.666Z",
+      "mode": "symbiosis",
+      "operationId": "gerard-symbiosis-1796649822270",
       "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-20T20:18:32.473Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1795205912021"
-    },
     {
       "at": "2026-11-21T02:14:18.484Z",
       "mode": "cultivate",
@@ -513,21 +507,23 @@
     },
     {
       "at": "2026-12-07T02:33:22.446Z",
-      "operationId": "gerard-cultivate-1796610800300",
       "mode": "cultivate",
+      "seedId": "benoit-job-search",
       "outcome": "ok",
       "decision": "candidatures-ready-to-review",
-      "seedId": "benoit-job-search",
-      "parcelId": "benoit-career"
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1796610800300"
+    },
+    {
+      "at": "2026-12-07T13:23:42.666Z",
+      "operationId": "gerard-symbiosis-1796649822270",
+      "mode": "symbiosis",
+      "outcome": "ok"
     }
   ],
   "lastResult": {
-    "status": "ok",
-    "decision": "candidatures-ready-to-review",
-    "parcelId": "benoit-career",
-    "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1796610800300",
-    "itemCount": 1,
-    "contacted": false
+    "at": "2026-12-07T13:23:42.665Z",
+    "mode": "symbiosis",
+    "status": "ok"
   }
 }
