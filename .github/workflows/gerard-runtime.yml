@@ -5,6 +5,12 @@ on:
   schedule:
     - cron: '47 * * * *'
     - cron: '7 */3 * * *'
+  # A missed delivery cron can be covered by an existing, successful scheduled
+  # tentacle. The atomic slot claim below prevents two external runs per hour.
+  workflow_run:
+    workflows: ['Gérard · Production', 'Gérard · Studio', 'Gérard · Apprentissage et mémoire']
+    types: [completed]
+    branches: [main]
   issues:
     types: [opened, reopened, edited]
   workflow_dispatch:
@@ -12,7 +18,7 @@ on:
       tentacle:
         description: "Tentacule à lancer"
         type: choice
-        options: [diffusion, courrier, studio-prohibited]
+        options: [diffusion, courrier, studio-prohibited, diffusion-automatique]
         default: diffusion
 
 jobs:
@@ -34,8 +40,60 @@ jobs:
           GERARD_STUDIO_TIKTOK_RELAY_ENABLED: "true"
         run: node scripts/gerard-prohibited-metricool-relay.mjs
 
+  delivery_backup_clock:
+    name: Relay the scheduled signal without changing Publisher identity
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.repository.full_name == github.repository && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Use the trusted default-branch workflow commit, never its trigger's checkout.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate source and freshness
+        id: source
+        run: node scripts/gerard-delivery-cadence.mjs validate-source
+      - name: Dispatch through the existing Publisher OIDC boundary
+        if: steps.source.outputs.valid == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gerard-runtime.yml --repo "$GITHUB_REPOSITORY" --ref main -f tentacle=diffusion-automatique
+
+  delivery_slot:
+    name: Claim automatic delivery slot
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '47 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'diffusion-automatique'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      claimed: ${{ steps.slot.outputs.claimed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Use the trusted default-branch workflow commit, never its trigger's checkout.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install slot database client
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gerard-db" --no-audit --no-fund --ignore-scripts pg@8.22.0
+          echo "GERARD_PUBLISHER_DB_PACKAGE=$RUNNER_TEMP/gerard-db/package.json" >> "$GITHUB_ENV"
+      - name: Claim current due slot, failing closed
+        id: slot
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/gerard-delivery-cadence.mjs
+
   delivery:
-    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '47 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'diffusion'))
+    needs: delivery_slot
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && ((needs.delivery_slot.result == 'success' && needs.delivery_slot.outputs.claimed == 'true') || (github.event_name == 'workflow_dispatch' && inputs.tentacle == 'diffusion')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
