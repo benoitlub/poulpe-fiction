@@ -369,6 +369,72 @@ jobs:
         working-directory: poulpe-fiction
         run: node scripts/gerard-private-runtime.mjs hydrate
 
+      - name: Checkout Publisher mail intake
+        uses: actions/checkout@v4
+        with:
+          repository: benoitlub/blacklace-publisher-ai
+          path: publisher
+          persist-credentials: false
+
+      - name: Restore local French voice model
+        uses: actions/cache@v4
+        with:
+          path: publisher/data/studio-models
+          key: ema-siwis-641d1ab097da2b811-v1
+
+      - name: Prepare local Ema montage tools
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python3 -m venv "$RUNNER_TEMP/ema-voice"
+          "$RUNNER_TEMP/ema-voice/bin/pip" install --timeout 30 --retries 1 'piper-tts==1.3.0'
+          python3 publisher/scripts/setup-studio-voice.py publisher/data/studio-models
+          echo "PIPER_BIN=$RUNNER_TEMP/ema-voice/bin/piper" >> "$GITHUB_ENV"
+          echo "PIPER_MODEL=$GITHUB_WORKSPACE/publisher/data/studio-models/fr_FR-siwis-medium.onnx" >> "$GITHUB_ENV"
+
+      - name: Read and finish the owner's existing Ema rush
+        id: ema_studio
+        continue-on-error: true
+        working-directory: poulpe-fiction
+        env:
+          GERARD_PUBLISHER_CHECKOUT: ${{ github.workspace }}/publisher
+          GERARD_EMA_STUDIO_OUTPUT: ${{ runner.temp }}/ema-studio
+        run: node scripts/gerard-ema-mail-studio.mjs
+
+      - name: Deliver verified Ema render
+        id: ema_artifact
+        if: steps.ema_studio.outputs.rendered == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flute-et-reflute-teaser
+          path: ${{ runner.temp }}/ema-studio/render/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Record confirmed Ema artifact delivery
+        if: steps.ema_artifact.outcome == 'success'
+        working-directory: poulpe-fiction
+        env:
+          EMA_ARTIFACT_ID: ${{ steps.ema_artifact.outputs.artifact-id }}
+          EMA_ARTIFACT_URL: ${{ steps.ema_artifact.outputs.artifact-url }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile,writeFile} from 'node:fs/promises';
+          const file='garden/gerard-ema-mail-studio-receipt.json';
+          const receipt=JSON.parse(await readFile(file,'utf8'));
+          if(!process.env.EMA_ARTIFACT_ID||!process.env.EMA_ARTIFACT_URL)throw Error('artifact-receipt-missing');
+          await writeFile(file,JSON.stringify({...receipt,status:'artifact-uploaded',artifactId:process.env.EMA_ARTIFACT_ID,artifactUrl:process.env.EMA_ARTIFACT_URL,expiresAt:new Date(Date.now()+29*86400000).toISOString()},null,2)+'\n');
+          JS
+
+      - name: Report Ema intake outcome
+        if: always()
+        env:
+          EMA_OUTCOME: ${{ steps.ema_studio.outcome }}
+        run: |
+          echo "### Ema mail → Studio: $EMA_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          echo "A success means a verified render or a still-retained uploaded render. No publication is performed. If blocked, inspect the Ema intake step's exact error." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Send at most three Gérard outreach messages with Benoît in CC
         working-directory: poulpe-fiction
         run: node scripts/gerard-autonomous-mail.mjs
