@@ -30,3 +30,15 @@ test('wrong account, failed preflight and non-HTTPS publisher cannot prepare a p
  }
  await assert.rejects(prepareReviewedBook([],{publisherUrl:'http://publisher.example',fetchImpl:async()=>{throw Error('must not fetch')}}),/https-required/);
 });
+
+test('review hold excludes the exact TERRA recovery fingerprint, retaining unrelated books and all approval checks',async()=>{
+ const terra=reviewedBookCandidate();
+ assert.equal(terra.harvestId,'gerard-reviewed-terra-f232109218b952de7e00');
+ const c=await prepareReviewedBook([], {...options,excludedHarvestIds:[terra.harvestId],fetchImpl:async(url,init)=>{
+  assert.equal(JSON.parse(init.body).seedId,'gerard-et-gerard');
+  return Response.json({status:'ready-for-controlled-test',topic:'book',channelId:'6ac8c8226a5c39ccb65fdbf6'});
+ }});
+ assert.notEqual(c.harvestId,terra.harvestId);
+ assert.equal(c.authorizationPolicy.externalAction,'requires-human-approval');
+ assert.equal(c.delivery.publishingEnabled,false);
+});

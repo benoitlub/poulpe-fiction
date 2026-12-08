@@ -20,6 +20,28 @@
       "publisherUnknown": true,
       "doNotTreatAsUnpublished": true,
       "notes": "Screenshot verifies publication but not whether Gerard, Buffer, or a human posted it. Avoid exact duplicate; use fresh creative angle."
+    },
+    {
+      "seedId": "flute-et-reflute",
+      "campaignId": "owner-ema-teaser-2026-12",
+      "provider": "metricool",
+      "brandId": "7653100",
+      "network": "tiktok",
+      "account": "beniblacklace",
+      "postId": "459215238",
+      "networkPostId": "7716982163106974979",
+      "postUrl": "https://www.tiktok.com/@beniblacklace/video/7716982163106974979",
+      "verification": "metricool-planner-and-tiktok-public-url",
+      "publishedAt": "2026-12-08T18:00:00+01:00",
+      "verifiedAt": "2026-12-08T22:36:58Z",
+      "captionExcerpt": "Le monde était parfait. Puis Ema a éternué. Découvre Flûte et Re-Flûte !, le roman de Benoît Lubert. https://amzn.eu/d/04mModzU",
+      "publicationConfirmed": true,
+      "status": "confirmed-published",
+      "publisherAttribution": "owner-authorized-dot",
+      "doNotTreatAsUnpublished": true,
+      "metricoolMediaSha256": "1af4070a999c286c3d58898e74e9c9af18656653d99b53f0a4065a1f1af9458f",
+      "reconcilesRenderSha256": "d40996dddd892d6ca5bb2fc51045f75e052e2a3e9c9eeb737b479270ae18e3ed",
+      "notes": "The owner-selected MP4 was independently published via Metricool by the Dot with owner authorization. The GitHub Studio render remains a distinct artifact; campaign reconciliation is not publication of that render or a Gérard delivery receipt."
     }
   ]
 }

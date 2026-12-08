@@ -15,6 +15,12 @@ export function diagnosePublication(candidate = {}, { bufferTokenPresent = false
         code: candidate.reason, owner: 'studio-to-delivery',
         action: 'Supply a verified direct HTTPS MP4 for Beni TikTok, not an Actions archive.',
       }]};
+  if (candidate.delivery?.status === 'awaiting-approval' && candidate.delivery?.reason === 'HUMAN_PUBLICATION_VETO')
+    return {harvestId: candidate.harvestId ?? null, provider: provider ?? null,
+      state: 'awaiting-approval', publicationConfirmed: false, issues: [{
+        code: 'HUMAN_PUBLICATION_VETO', owner: 'editorial-review',
+        action: 'The exact package is held for owner approval; no provider write was attempted.',
+      }]};
   const issues = [];
   const add = (code, owner, action) => issues.push({ code, owner, action });
   if (!str(candidate.harvestId)) add('MISSING_HARVEST', 'selection', 'Select a traceable harvest.');
