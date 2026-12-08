@@ -18,6 +18,18 @@ if [ -f garden/next-social-publication.json ]; then
     mv /tmp/gerard-buffer-confirmed-history.json garden/gerard-buffer-confirmed-history.json
   fi
 fi
+# Studio finished the owner's Ema rush. Treat its verified render as an
+# explicit priority before Publisher ranking or the reviewed-book fallback.
+# A private GitHub Actions archive is not a direct MP4 or a provider receipt.
+if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
+  EMA_PRIORITY_EXIT=0
+  node scripts/gerard-ema-delivery-priority.mjs || EMA_PRIORITY_EXIT=$?
+  case "$EMA_PRIORITY_EXIT" in
+    0) exit 0 ;;
+    3) ;; # No currently verified, pending Ema render; continue normally.
+    *) exit "$EMA_PRIORITY_EXIT" ;; # Invalid state must not cause another send.
+  esac
+fi
 # Rank again, excluding harvests whose delivery is confirmed.
 # Feed prior observations into the autonomous selection cycle.
 if [ -f garden/gerard-learning.json ]; then
