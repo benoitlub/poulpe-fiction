@@ -66,6 +66,7 @@ process.stdout.write(status);
 `, { mode: 0o755 });
   if (recovery) {
     mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root, "scripts", "gerard-ema-delivery-priority.mjs"), readFileSync(new URL("../scripts/gerard-ema-delivery-priority.mjs", import.meta.url)));
     writeFileSync(join(root,"garden","book-catalog.json"),readFileSync(new URL("../garden/book-catalog.json",import.meta.url)));
     writeFileSync(join(root, "scripts", "gerard-book-quality.jq"), readFileSync(new URL("../scripts/gerard-book-quality.jq", import.meta.url)));
   }

@@ -18,6 +18,52 @@ if [ -f garden/next-social-publication.json ]; then
     mv /tmp/gerard-buffer-confirmed-history.json garden/gerard-buffer-confirmed-history.json
   fi
 fi
+# Record only local reviewed-book holds we know never reached a provider.
+# Neither exhausted content nor uncertain Buffer reservations qualify here.
+REVIEW_HOLD_IDS=""
+REVIEW_HOLD_FILE=garden/gerard-buffer-review-holds.json
+if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
+  if [ -f garden/next-social-publication.json ] && HOLD="$(jq -ce '
+    select(.transport.provider == "buffer" and .copy.strategy == "reviewed-book-recovery"
+      and .action == "hold-for-human-approval"
+      and .authorizationPolicy.externalAction == "requires-human-approval"
+      and .delivery.status == "awaiting-approval"
+      and .delivery.reason == "HUMAN_PUBLICATION_VETO"
+      and .delivery.publishingEnabled == false and .delivery.postId == null
+      and (.harvestId | type == "string" and test("^gerard-reviewed-[a-z0-9-]+-[a-f0-9]{20}$")))
+    | {harvestId, seedId, reason: .delivery.reason, providerWriteAttempted: false,
+        recordedAt: (now | todateiso8601)}
+  ' garden/next-social-publication.json)"; then
+    test -f "$REVIEW_HOLD_FILE" || echo '[]' > "$REVIEW_HOLD_FILE"
+    HOLD_TMP="$(mktemp garden/.gerard-review-holds.XXXXXXXX)"
+    jq --argjson hold "$HOLD" '
+      if type != "array" then error("invalid-book-review-holds")
+      elif any(.[]; .harvestId == $hold.harvestId) then . else . + [$hold] end
+    ' "$REVIEW_HOLD_FILE" > "$HOLD_TMP"
+    mv "$HOLD_TMP" "$REVIEW_HOLD_FILE"
+  fi
+  if [ -f "$REVIEW_HOLD_FILE" ]; then
+    REVIEW_HOLD_IDS="$(jq -r '
+      if type != "array" then error("invalid-book-review-holds") else
+        [.[] | select(.reason == "HUMAN_PUBLICATION_VETO" and .providerWriteAttempted == false)
+            | .harvestId | select(type == "string" and test("^gerard-reviewed-[a-z0-9-]+-[a-f0-9]{20}$"))]
+        | unique | join(",")
+      end
+    ' "$REVIEW_HOLD_FILE")"
+  fi
+fi
+# Studio finished the owner's Ema rush. Treat its verified render as an
+# explicit priority before Publisher ranking or the reviewed-book fallback.
+# A private GitHub Actions archive is not a direct MP4 or a provider receipt.
+if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
+  EMA_PRIORITY_EXIT=0
+  node scripts/gerard-ema-delivery-priority.mjs || EMA_PRIORITY_EXIT=$?
+  case "$EMA_PRIORITY_EXIT" in
+    0) exit 0 ;;
+    3) ;; # No currently verified, pending Ema render; continue normally.
+    *) exit "$EMA_PRIORITY_EXIT" ;; # Invalid state must not cause another send.
+  esac
+fi
 # Rank again, excluding harvests whose delivery is confirmed.
 # Feed prior observations into the autonomous selection cycle.
 if [ -f garden/gerard-learning.json ]; then
@@ -73,6 +119,7 @@ if [ -f garden/gerard-buffer-confirmed-history.json ]; then
   CONFIRMED_IDS="$(jq -r '[.[]? | select((.status == "confirmed-scheduled" or .status == "confirmed-published") and (.postId | type == "string" and length > 0)) | .harvestId | select(type == "string" and length > 0)] | unique | join(",")' garden/gerard-buffer-confirmed-history.json)"
   EXCLUDED_IDS="$EXCLUDED_IDS,$CONFIRMED_IDS"
 fi
+EXCLUDED_IDS="$EXCLUDED_IDS,${REVIEW_HOLD_IDS:-}"
 # 420 Dice remains in review. Filter its known seeds before ranking.
 if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
   EXCLUDED_SEED_IDS="$EXCLUDED_SEED_IDS,420-dice,420-dice-game,420-dice-video-studio"
@@ -296,6 +343,17 @@ if [ "${GERARD_TENTACLE:-}" = "delivery" ] &&
   if ! jq -e '.status == "ready" and .transport.provider == "buffer" and .action == "hold-for-buffer-draft" and .bufferPreflight.status == "ready-for-controlled-test"' garden/next-social-publication.json >/dev/null; then
     cp /tmp/gerard-rejected-buffer-package.json garden/next-social-publication.json
   fi
+fi
+
+# A bridge that ignores exclusions must not send a held package back to Buffer.
+if [ -n "$REVIEW_HOLD_IDS" ] && jq -e --arg held "$REVIEW_HOLD_IDS" '
+  .harvestId as $harvest | ($held | split(",")) | index($harvest) != null
+' garden/next-social-publication.json >/dev/null; then
+  HELD_TMP="$(mktemp garden/.gerard-held-package.XXXXXXXX)"
+  jq '.status="blocked" | .reason="HUMAN_PUBLICATION_VETO" | .action="do-not-schedule"
+      | .delivery={status:"awaiting-approval",reason:"HUMAN_PUBLICATION_VETO",publishingEnabled:false}' \
+    garden/next-social-publication.json > "$HELD_TMP"
+  mv "$HELD_TMP" garden/next-social-publication.json
 fi
 
 # Final guard also covers reviewed/prepared fallbacks or a bridge ignoring exclusions.

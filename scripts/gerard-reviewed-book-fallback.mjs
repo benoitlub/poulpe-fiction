@@ -8,7 +8,7 @@ export function reviewedBookCandidate(history = [], options = {}) {
 }
 
 export async function prepareReviewedBook(history, {fetchImpl = fetch, publisherUrl = process.env.PUBLISHER_URL,
-  catalogue, refresh=true, cache={}, verifyMedia = url=>verifyBookMedia(url,{fetchImpl})} = {}) {
+  catalogue, refresh=true, cache={}, excludedHarvestIds=[], verifyMedia = url=>verifyBookMedia(url,{fetchImpl})} = {}) {
   const base = new URL(publisherUrl);
   if (base.protocol !== 'https:') throw Error('publisher-https-required');
   const resolved=catalogue?{catalogue,source:{kind:'supplied-reviewed-catalogue'}}:refresh?await resolvePublisherCatalogue({publisherUrl,fetchImpl,cache}):{catalogue:bookCatalogue,source:{kind:'validated-local-snapshot',stale:true}};
@@ -16,7 +16,7 @@ export async function prepareReviewedBook(history, {fetchImpl = fetch, publisher
   const attempts=[];
   cache._preparation={checkedAt:new Date().toISOString(),attempts,
     blockedBooks:catalogue.references.map(book=>({seedId:book.seedId,issues:catalogueIssues(book)})).filter(item=>item.issues.length)};
-  const candidates = reviewedCandidates(history, {catalogue});
+  const candidates = reviewedCandidates(history, {catalogue}).filter(candidate => !excludedHarvestIds.includes(candidate.harvestId));
   if (!candidates.length) return null;
   const reviewed=new Map();
   for (const candidate of candidates) {
@@ -51,10 +51,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try { history = JSON.parse(await readFile('garden/gerard-buffer-confirmed-history.json', 'utf8')); }
     catch (error) {if (error.code !== 'ENOENT') throw error;}
     if (!Array.isArray(history)) throw Error('invalid-confirmed-book-history');
+    let holds = [];
+    try { holds = JSON.parse(await readFile('garden/gerard-buffer-review-holds.json','utf8')); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (!Array.isArray(holds)) throw Error('invalid-book-review-holds');
+    const excludedHarvestIds = holds.filter(item => item?.reason === 'HUMAN_PUBLICATION_VETO' && item.providerWriteAttempted === false
+      && typeof item.harvestId === 'string').map(item => item.harvestId);
     let cache={};
     try {cache=JSON.parse(await readFile('garden/gerard-book-catalog-cache.json','utf8'));} catch(error){if(error.code!=='ENOENT')throw error;}
     let candidate;
-    try {candidate=await prepareReviewedBook(history,{cache});}
+    try {candidate=await prepareReviewedBook(history,{cache,excludedHarvestIds});}
     finally {await writeFile('garden/gerard-book-catalog-cache.json',JSON.stringify(cache,null,2)+'\n');}
     if (!candidate) {console.log(JSON.stringify({reviewedBookRecovery: 'exhausted'}));process.exitCode = 1;}
     else {
