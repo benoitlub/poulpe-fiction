@@ -18,7 +18,6 @@ export function selectMissions(state){
 }
 // Reuse the canonical mentor contract; candidates never grant execution rights.
 export async function prepareMetaverseTools(m,{submit,previous,now}={}){
- const p=JSON.parse(m.prompt);
  return preparePublisherTools({seedId:m.operationId,parcelId:m.operationId,title:m.title,objective:m.objective,firstHarvest:m.requiredCapabilities[0],templates:[]},{kind:"metaverse",submit,previous,now});
 }
 export async function intake(pool,state){
@@ -28,7 +27,7 @@ export async function intake(pool,state){
  await pool.query("INSERT INTO gerard_metaverse_requests(id,payload) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING",[m.operationId,JSON.stringify(m)]);
  // Dedicated intake only: do not feed social media workers an incompatible mission.
  }
- return {status:"received",count:missions.length,producer:"poulpe-fiction",mentor:"publisher",execution:"waiting-mentor-and-specialized-handler"};
+ return {status:"received",count:missions.length,producer:"poulpe-fiction",mentor:"publisher",execution:"waiting-specialized-handler"};
 }
 async function main(){
  const r=await fetch(source,{signal:AbortSignal.timeout(20000)});
