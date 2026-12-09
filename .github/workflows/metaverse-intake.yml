@@ -1,0 +1,25 @@
+name: Metaverse mission intake
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: metaverse-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/gerard-db" pg@8
+      - run: node scripts/metaverse-mission-intake.mjs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GERARD_PUBLISHER_DB_PACKAGE: ${{ runner.temp }}/gerard-db/package.json
