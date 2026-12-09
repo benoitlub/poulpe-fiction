@@ -25,7 +25,7 @@ function isTestPost(text) {
 
 function metricObservation(post, now) {
   const metrics = {};
-  for (const key of ["reach", "interactions", "comments", "likes", "shares", "reactions", "saves", "linkClicks", "engagementPerThousand"]) {
+  for (const key of ["views", "fullVideoWatchedRate", "reach", "interactions", "comments", "likes", "shares", "reactions", "saves", "linkClicks", "engagementPerThousand"]) {
     const value = nonnegativeMetric(post?.metrics?.[key]);
     if (value !== null) metrics[key] = value;
   }
