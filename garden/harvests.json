@@ -869,16 +869,6 @@
       "state": "ready-to-review",
       "seedId": "benoit-job-search",
       "parcelId": "benoit-career",
-      "harvestId": "candidature-01829579b3c5b54152f2",
-      "capability": "candidature.draft",
-      "harvestedAt": "2026-11-15T06:30:52.877Z",
-      "privateContent": true
-    },
-    {
-      "route": "publisher->poulpe-fiction",
-      "state": "ready-to-review",
-      "seedId": "benoit-job-search",
-      "parcelId": "benoit-career",
       "harvestId": "candidature-ee5818d5e24abe7c2762",
       "capability": "candidature.draft",
       "harvestedAt": "2026-11-15T06:30:52.882Z",
@@ -1202,6 +1192,16 @@
       "harvestId": "candidature-1987b3ef3f875413e754",
       "capability": "candidature.draft",
       "harvestedAt": "2026-12-07T02:33:22.440Z",
+      "privateContent": true
+    },
+    {
+      "harvestId": "candidature-f0fb47c5de0855ef6d82",
+      "harvestedAt": "2026-12-09T05:45:02.163Z",
+      "seedId": "benoit-job-search",
+      "parcelId": "benoit-career",
+      "capability": "candidature.draft",
+      "route": "publisher->poulpe-fiction",
+      "state": "ready-to-review",
       "privateContent": true
     }
   ]
