@@ -23,7 +23,7 @@ test('Publisher-resolved channel and unknown learning credentials are not missin
 test('a provider-confirmed delivery is terminal even when the next-write action has changed', () => {
  for(const status of ['confirmed-scheduled','confirmed-published']) {
   const d=diagnosePublication({harvestId:'h',transport:{provider:'buffer'},action:'buffer-publication-confirmed',delivery:{status,postId:'verified-post'}},{bufferTokenPresent:null});
-  assert.equal(d.state,status);assert.equal(d.publicationConfirmed,true);assert.deepEqual(d.issues,[]);
+  assert.equal(d.state,status);assert.equal(d.publicationConfirmed,status==='confirmed-published');assert.equal(d.schedulingConfirmed,status==='confirmed-scheduled');assert.deepEqual(d.issues,[]);
  }
  assert.equal(diagnosePublication({delivery:{status:'confirmed-published'}}).publicationConfirmed,false);
 });

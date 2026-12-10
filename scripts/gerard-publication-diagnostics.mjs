@@ -6,7 +6,8 @@ export function diagnosePublication(candidate = {}, { bufferTokenPresent = false
     && str(candidate.delivery?.postId);
   // Eligibility checks concern a future write, not a completed provider receipt.
   if (publicationConfirmed) return { harvestId: candidate.harvestId ?? null, provider: provider ?? null,
-    state: candidate.delivery.status, issues: [], publicationConfirmed: true,
+    state: candidate.delivery.status, issues: [], publicationConfirmed: candidate.delivery.status === 'confirmed-published',
+    schedulingConfirmed: candidate.delivery.status === 'confirmed-scheduled',
     postId: candidate.delivery.postId, providerStatus: candidate.delivery.providerStatus ?? null,
     publicationDate: candidate.delivery.publicationDate ?? null };
   if (candidate.reason === 'EMA_VERIFIED_MP4_DELIVERY_URL_MISSING')
