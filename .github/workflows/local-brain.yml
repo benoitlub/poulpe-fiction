@@ -6,9 +6,11 @@ on:
       - 'scripts/local-brain-test.py'
       - 'scripts/local_brain.py'
       - 'scripts/shared-brain-mission.py'
+  schedule:
+    - cron: '13 */6 * * *'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   inference:
     runs-on: ubuntu-latest
@@ -39,6 +41,17 @@ jobs:
         run: python scripts/shared-brain-mission.py shared-resource-catalog.json
         env:
           LOCAL_BRAIN_MODEL: ${{ runner.temp }}/models/qwen.gguf
+      - name: Persist public pilot receipt
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir -p state/shared-resource-receipts
+          cp shared-brain-receipt.json "state/shared-resource-receipts/${GITHUB_RUN_ID}.json"
+          git config user.name "Gerard evidence bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/shared-resource-receipts
+          git diff --cached --quiet || git commit -m "Record local brain pilot evidence"
+          git pull --rebase
+          git push origin HEAD:main
       - uses: actions/upload-artifact@v4
         if: always()
         with:
