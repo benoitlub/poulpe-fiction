@@ -1,14 +1,19 @@
 """Read the archive without extracting or publishing its contents."""
 import hashlib
+import os
+import re
 import json
 import stat
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-EXPECTED_SHA256 = "962cb43383c34e339d8b2eb16f366e75750553736c43d97e1099b296e98a8479"
+
 
 def verify(root):
+    EXPECTED_SHA256 = os.environ.get('BLACKLACE_EXPECTED_SHA256', '')
+    if not re.fullmatch(r'[a-f0-9]{64}', EXPECTED_SHA256):
+        raise ValueError('missing-expected-sha256')
     receipt = json.loads((root / "receipt.json").read_text())
     if (receipt.get("status"), receipt.get("publicationEnabled"), receipt.get("transferConfirmed")) != ("download-verified", False, False):
         raise ValueError("unverified-receipt")
