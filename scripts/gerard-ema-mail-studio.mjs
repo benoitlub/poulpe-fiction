@@ -17,7 +17,7 @@ export async function publisherSource({env=process.env,request=fetch,mission=nul
   const response=await request(new URL(mission?'/api/gerard/gmail/mission-source':'/api/gerard/gmail/studio-source',base),{method:'POST',headers:{Authorization:'Bearer '+token.value,...(mission?{'Content-Type':'application/json'}:{})},...(mission?{body:JSON.stringify(mission)}:{}),signal:AbortSignal.timeout(mission?360000:90000)});
   const source=await response.json();
   if(!response.ok)throw Error(/^gmail-[a-z-]+$/.test(source.reason ?? '')?source.reason:'gmail-studio-source-http-'+response.status);
-  if(mission){if(source.contract!=='gerard-mission-studio-source-v1'||source.messageId!==mission.messageId||source.subject!==mission.subject||source.publicationEnabled!==false||!Array.isArray(source.attachments)||!source.attachments.length||source.attachments.length>10)throw Error('gmail-mission-contract-invalid');return source;}
+  if(mission){if(source.contract!=='gerard-mission-studio-source-v1'||!/^[a-f0-9]{10,32}$/.test(source.messageId??'')||source.subject!==mission.subject||source.publicationEnabled!==false||!Array.isArray(source.attachments)||!source.attachments.length||source.attachments.length>10)throw Error('gmail-mission-contract-invalid');return source;}
   if(source.contract!=='gerard-ema-studio-source-v1'||source.message?.id!==source.messageId||source.publicationEnabled!==false)throw Error('gmail-studio-contract-invalid');
   return source;
 }
@@ -26,7 +26,7 @@ export async function sourceMailbox(source,{request=fetch}={}) {
   const url=new URL(source.attachment?.url ?? '');
   if(url.protocol!=='https:'||!/^temp\.[a-f0-9]+\.r2\.cloudflarestorage\.com$/.test(url.hostname)||url.username||url.password||url.port)throw Error('gmail-attachment-host-unexpected');
   const expected=source.attachment.size;
-  if(!Number.isSafeInteger(expected)||expected<12||expected>20*1024*1024)throw Error('gmail-attachment-limit');
+  if(!Number.isSafeInteger(expected)||expected<(source.attachment.extension?1:12)||expected>20*1024*1024)throw Error('gmail-attachment-limit');
   return async (endpoint,attachment)=>{
     if(endpoint==='profile')return {emailAddress:'gerardpoulpefiction@gmail.com'};
     if(endpoint===`messages/${source.messageId}?format=full`)return source.message;
