@@ -131,7 +131,7 @@ export async function studioMission(
   if (
     kind !== "image" &&
     v.voiceProvider !== undefined &&
-    v.voiceProvider !== "piper"
+    v.voiceProvider !== "piper" && v.voiceProvider !== "registered-import"
   )
     throw new Error("studio-voice-provider-unavailable");
   if (
@@ -150,6 +150,8 @@ export async function studioMission(
     (v.aspectRatio !== undefined && v.aspectRatio !== "9:16")
   )
     throw new Error("studio-format-unavailable");
+  const imported = v.voiceProvider === "registered-import";
+  if (imported && (kind === "image" || !Array.isArray(v.segments) || !Array.isArray(v.voiceAssetIds) || v.voiceAssetIds.length !== v.segments.length || !v.voiceAssetIds.every(id=>typeof id==="string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(id)))) throw new Error("studio-imported-voice-invalid");
   const useVideoSource =
     kind === "video" &&
     typeof declaration.config?.videoAssetId === "string" &&
@@ -201,6 +203,7 @@ export async function studioMission(
           ...(!useVideoSource && !useShots && v.subject
             ? { imagePrompt: studioImagePrompt(v) }
             : {}),
+          ...(imported ? {voiceAssetIds:v.voiceAssetIds} : {}),
           ...(v.segments
             ? { segments: v.segments, scriptRights: v.scriptRights }
             : {}),
