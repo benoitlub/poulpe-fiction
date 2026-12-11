@@ -1,0 +1,39 @@
+name: Gerard local brain pilot
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/local-brain.yml'
+      - 'scripts/local-brain-test.py'
+      - 'scripts/local_brain.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU inference
+        run: pip install llama-cpp-python==0.3.16 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/models/qwen.gguf
+          key: qwen3-4b-q4km-bc640142-v1
+      - name: Download pinned official weights
+        run: |
+          mkdir -p "$RUNNER_TEMP/models"
+          if [ ! -f "$RUNNER_TEMP/models/qwen.gguf" ]; then
+            curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf' -o "$RUNNER_TEMP/models/qwen.gguf"
+          fi
+          echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $RUNNER_TEMP/models/qwen.gguf" | sha256sum -c -
+      - name: Real inference
+        run: python scripts/local-brain-test.py "$RUNNER_TEMP/models/qwen.gguf"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-brain-evidence
+          path: local-brain-report.json
