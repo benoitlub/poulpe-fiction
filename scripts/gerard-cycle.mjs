@@ -472,8 +472,8 @@ async function main() {
           const outputDir = new URL(`../garden/studio/${encodeURIComponent(selectedSeed.parcelId)}/${studioId}/`, import.meta.url);
           if (selectedSeed.seedId === prohibitedGameplaySeedId) await prepareProhibitedGameplay();
           const studio = await runParcelStudio(selectedSeed,{kind,operationId:studioId,outputDir,creativeFeedback,benchmarks});
-          result = { status:studio.status === "ready-for-review" ? "ok" : studio.status === "deferred" ? "deferred" : "failed", operationId, seedId:selectedSeed.seedId, parcelId:selectedSeed.parcelId,
-            decision:studio.status === "ready-for-review" ? "studio-files-ready-for-review" : "studio-production-blocked", studio, published:false };
+          result = { status:studio.status === "ready-for-review" ? (studio.reused ? "deferred" : "ok") : studio.status === "deferred" ? "deferred" : "failed", operationId, seedId:selectedSeed.seedId, parcelId:selectedSeed.parcelId,
+            decision:studio.status === "ready-for-review" ? (studio.reused ? "studio-existing-files-awaiting-delivery" : "studio-files-ready-for-review") : "studio-production-blocked", studio, published:false };
         } catch (error) {
           result = {status:"failed",operationId,seedId:selectedSeed.seedId,parcelId:selectedSeed.parcelId,decision:"studio-production-failed",error:String(error).slice(0,180),published:false};
         }
