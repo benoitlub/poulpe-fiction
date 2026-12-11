@@ -1,4 +1,3 @@
-import { planWorldProduction } from "./gerard-world-production.mjs";
 /**
  * Cycle autonome de Gérard — version headless (Node), sans navigateur.
  *
@@ -55,6 +54,17 @@ function decideMode(state = {}, inventory = {}) {
   if (forced && ["dream", "cultivate", "play", "symbiosis", "rest"].includes(forced)) {
     return { mode: forced, reason: "manual-override" };
   }
+  // Protect one personal opportunity after seven professional production cycles.
+  // Manual owner overrides above remain authoritative.
+  if (process.env.GERARD_TENTACLE === "production") {
+    const history = Array.isArray(state.history) ? state.history : [];
+    const personal = history.filter(x => ["dream", "play", "rest"].includes(x.mode));
+    if (history.length >= 7 && history.slice(-7).every(x => !["dream", "play", "rest"].includes(x.mode))) {
+      const modes = ["dream", "play", "rest"];
+      const last = personal.at(-1)?.mode ?? state.lastPersonalMode;
+      return { mode: modes[(modes.indexOf(last) + 1) % modes.length], reason: "protected-personal-opportunity" };
+    }
+  }
   if (process.env.GERARD_TENTACLE === "production" && inventory.jobSearch && jobSearchDue(state) && !inventory.ownerPriority) {
     return { mode: "cultivate", reason: "candidatures-check-due" };
   }
@@ -102,9 +112,9 @@ async function loadInventory(state = {}) {
 }
 
 const MODE_INTENTS = {
-  dream: { title: "Gérard rêve", objective: "Explorer librement des associations d'idées à partir du jardin actuel, sans produire de livrable final.", requiredCapabilities: ["knowledge.search"] },
+  dream: { title: "Gérard rêve", objective: "Explorer librement des associations d'idées dans son jardin personnel SUB ROSA, sans objectif professionnel ni obligation de contribution.", requiredCapabilities: ["knowledge.search"] },
   cultivate: { title: "Gérard récolte une parcelle", objective: "Faire avancer une graine existante du jardin vers une récolte réelle et exploitable.", requiredCapabilities: [] },
-  play: { title: "Gérard joue", objective: "Tester une idée exploratoire à faible enjeu, sans engager de ressource coûteuse.", requiredCapabilities: ["knowledge.search"] },
+  play: { title: "Gérard joue", objective: "Explorer une curiosité personnelle dans SUB ROSA, sans objectif commercial ni ressource coûteuse; rester libre de ne rien partager.", requiredCapabilities: ["knowledge.search"] },
   symbiosis: { title: "Gérard et Publisher font le point", objective: "Réconcilier localement les récoltes et préparer les prochaines décisions sans publication ni appel IA.", requiredCapabilities: [] },
   rest: { title: "Gérard se repose", objective: "Aucune action requise pour ce cycle.", requiredCapabilities: [] },
 };
@@ -396,7 +406,21 @@ async function runRealHarvest(selectedSeed, knowledgeOutput, operationId, state)
   };
 }
 
+async function recordPersonal(mode, decision, startedAt, result, operationId = null) {
+  const path = new URL("../garden/gerard-journal-buissonnier.json", import.meta.url);
+  let journal = { entries: [] };
+  try { journal = JSON.parse(await readFile(path, "utf8")); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  const at = nowIso();
+  const entry = { at, startedAt, durationMs: Math.max(0, Date.parse(at) - Date.parse(startedAt)),
+    mode, reason: decision.reason, operationId, runId: process.env.GITHUB_RUN_ID ?? null,
+    outcome: result, scope: "personal", contributionVerified: false };
+  await mkdir(new URL("../garden/", import.meta.url), { recursive: true });
+  await writeFile(path, JSON.stringify({ updatedAt: at, entries: [...(journal.entries ?? []), entry].slice(-100) }, null, 2) + "\n");
+}
+
 async function main() {
+  const startedAt = nowIso();
   const state = await loadState();
   const decision = decideMode(state, await loadInventory(state));
   const mode = decision.mode;
@@ -406,11 +430,9 @@ async function main() {
 
   if (mode === "rest") {
     state.history = [...(state.history || []).slice(-19), { at: nowIso(), mode, result: "skipped" }];
-    if (process.env.GERARD_TENTACLE === "production") {
-    state.lastWorldProduction = { at: nowIso(), ...await planWorldProduction() };
-    console.log(JSON.stringify({event:"gerard-world-production", ...state.lastWorldProduction}));
-  }
-  state.lastMode = mode; state.lastRunAt = nowIso(); await saveState(state);
+    state.lastPersonalMode = mode;
+    await recordPersonal(mode, decision, startedAt, "cycle-skipped-by-policy");
+    state.lastMode = mode; state.lastRunAt = nowIso(); await saveState(state);
     console.log(JSON.stringify({ at: nowIso(), event: "gerard-cycle.skip", mode })); return;
   }
 
@@ -656,6 +678,17 @@ async function main() {
 
   if (mode === "cultivate" && state.lastToolPreparation?.seedId === result?.seedId)
     result.toolPreparation = state.lastToolPreparation;
+
+  if (mode === "dream" || mode === "play") {
+    state.lastPersonalMode = mode;
+    await recordPersonal(mode, decision, startedAt, result.status, operationId);
+    state.history = [...(state.history || []).slice(-19), { at: nowIso(), mode, reason: decision.reason, operationId, result: result.status }];
+    state.lastMode = mode; state.lastRunAt = nowIso();
+    await saveState(state);
+    console.log(JSON.stringify({ event: "gerard-personal.done", mode, status: result.status, operationId }));
+    if (!["ok", "deferred"].includes(result.status)) process.exitCode = 1;
+    return;
+  }
 
   // Retain a bounded learning trail: attempts, outcomes and causes, not just successes.
   // No additional model call and no extra Metricool publication are needed.
