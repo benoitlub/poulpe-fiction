@@ -21,5 +21,8 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/gerard-db" pg@8
       - run: node scripts/metaverse-mission-intake.mjs
         env:
+          METAVERSE_CREATOR_REPOSITORY: ${{ vars.METAVERSE_CREATOR_REPOSITORY || 'benoitlub/metaverse-creator' }}
+          METAVERSE_CREATOR_BRANCH: ${{ vars.METAVERSE_CREATOR_BRANCH || 'main' }}
+          METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GERARD_PUBLISHER_DB_PACKAGE: ${{ runner.temp }}/gerard-db/package.json
