@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {selectMission,intake} from './gerard-blacklace-asset-intake.mjs';
+import {createHash} from 'node:crypto';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const bytes=Buffer.alloc(32);bytes.writeUInt32LE(0x04034b50);
+const env={BLACKLACE_MISSION_SUBJECT:'Mission #25 — Décors Blacklace Island — Plateau Céleste / Blacklace Live',BLACKLACE_MESSAGE_ID:'1a26584cab8957d0',BLACKLACE_EXPECTED_SHA256:createHash('sha256').update(bytes).digest('hex')};
+test('future missions are selectable and invalid selectors rejected',()=>{assert.equal(selectMission(env).number,25);assert.equal(selectMission({...env,BLACKLACE_MISSION_SUBJECT:'Mission #99 — Décors Blacklace Island — Port'}).number,99);assert.throws(()=>selectMission({...env,BLACKLACE_EXPECTED_SHA256:''}));assert.throws(()=>selectMission({...env,BLACKLACE_MISSION_SUBJECT:'Mission #25 — unrelated'}));});
+test('intake checks digest and mission, never reports downstream delivery',async()=>{const output=await mkdtemp(join(tmpdir(),'blacklace-test-'));try{const selection=selectMission(env);const load=async()=>({messageId:env.BLACKLACE_MESSAGE_ID,missionNumber:25,publicationEnabled:false,assets:[{extension:'zip',bytes}]});const r=await intake({load,output,selection});assert.equal(r.transferConfirmed,false);assert.equal(r.sha256,selection.expectedSha256);await assert.rejects(intake({load,output,selection:{...selection,expectedSha256:'0'.repeat(64)}}),/archive-hash-mismatch/);await assert.rejects(intake({load,output,selection:{...selection,number:99}}),/unexpected-mission/);}finally{await rm(output,{recursive:true,force:true});}});
