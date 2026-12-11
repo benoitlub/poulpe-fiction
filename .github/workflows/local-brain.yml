@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/local-brain.yml'
       - 'scripts/local-brain-test.py'
+      - 'scripts/local_brain.py'
   workflow_dispatch:
 permissions:
   contents: read
