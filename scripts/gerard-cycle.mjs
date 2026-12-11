@@ -1,4 +1,3 @@
-import { planWorldProduction } from "./gerard-world-production.mjs";
 /**
  * Cycle autonome de Gérard — version headless (Node), sans navigateur.
  *
@@ -432,7 +431,7 @@ async function main() {
   if (mode === "rest") {
     state.history = [...(state.history || []).slice(-19), { at: nowIso(), mode, result: "skipped" }];
     state.lastPersonalMode = mode;
-    await recordPersonal(mode, decision, startedAt, "skipped-by-choice");
+    await recordPersonal(mode, decision, startedAt, "cycle-skipped-by-policy");
     state.lastMode = mode; state.lastRunAt = nowIso(); await saveState(state);
     console.log(JSON.stringify({ at: nowIso(), event: "gerard-cycle.skip", mode })); return;
   }
