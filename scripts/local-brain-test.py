@@ -2,14 +2,16 @@ import json
 import sys
 import time
 import resource
-from llama_cpp import Llama
+from llama_cpp import Llama, LlamaGrammar
 
 def main():
     start = time.monotonic()
     llm = Llama(model_path=sys.argv[1], n_ctx=2048, n_threads=4, n_gpu_layers=0, verbose=False)
     prompt = "Retourne un objet JSON avec scene égale à rotas et missing contenant uniquement north. /no_think"
-    result = llm.create_chat_completion(messages=[{"role":"user","content":prompt}], response_format={"type":"json_object"}, temperature=0, max_tokens=256)
-    raw = result["choices"][0]["message"]["content"]
+    schema = {"type":"object","properties":{"scene":{"type":"string"},"missing":{"type":"array","items":{"type":"string"}}},"required":["scene","missing"],"additionalProperties":False}
+    chat = "<|im_start|>system\nRéponds uniquement en JSON.<|im_end|>\n<|im_start|>user\n" + prompt + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    result = llm.create_completion(prompt=chat, grammar=LlamaGrammar.from_json_schema(json.dumps(schema)), temperature=0, max_tokens=256, stop=["<|im_end|>"])
+    raw = result["choices"][0]["text"]
     try:
         valid = json.loads(raw) == {"scene":"rotas","missing":["north"]}
     except (ValueError, TypeError):
