@@ -26,6 +26,18 @@ on:
         type: choice
         options: [diffusion, courrier, studio-prohibited, diffusion-automatique, blacklace-import]
         default: diffusion
+      mission_subject:
+        description: 'Objet exact du mail propriétaire'
+        type: string
+        required: false
+      message_id:
+        description: 'Identifiant Gmail du mail envoyé'
+        type: string
+        required: false
+      archive_sha256:
+        description: 'SHA-256 attendu du ZIP'
+        type: string
+        required: false
 
 jobs:
   blacklace_asset_import:
@@ -46,7 +58,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Fetch and verify the exact owner archive
+      - name: Fetch and verify the selected owner archive
+        env:
+          BLACKLACE_MISSION_SUBJECT: ${{ inputs.mission_subject }}
+          BLACKLACE_MESSAGE_ID: ${{ inputs.message_id }}
+          BLACKLACE_EXPECTED_SHA256: ${{ inputs.archive_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
