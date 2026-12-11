@@ -4,7 +4,18 @@ import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {preparePublisherTools} from "./gerard-tool-preparation.mjs";
 import {reviewScene} from "./metaverse-local-review.mjs";
-const source="https://raw.githubusercontent.com/benoitlub/metaverse-creator/main/state/blacklace-missions.json";
+export async function loadPrivateState(env=process.env,request=fetch){
+ const target=env.METAVERSE_CREATOR_REPOSITORY,branch=env.METAVERSE_CREATOR_BRANCH||"main",token=env.METAVERSE_CREATOR_PUSH_TOKEN;
+ if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(target??"")||!token)throw Error("Private Metaverse access not configured");
+ const base="https://api.github.com/repos/"+target;
+ const headers={Authorization:"Bearer "+token,Accept:"application/vnd.github+json"};
+ const options={headers,redirect:"error",signal:AbortSignal.timeout(20000)};
+ const metadata=await request(base,options);
+ if(!metadata.ok||(await metadata.json()).private!==true)throw Error("Metaverse privacy or authentication check failed");
+ const r=await request(base+"/contents/state/blacklace-missions.json?ref="+encodeURIComponent(branch),{...options,headers:{...headers,Accept:"application/vnd.github.raw+json"}});
+ if(!r.ok)throw Error("Metaverse state HTTP "+r.status);
+ return r.json();
+}
 export function selectMissions(state){
  if(state?.version!==1||!Array.isArray(state.missions))throw Error("Invalid Metaverse state");
  return state.missions.filter(m=>{
@@ -39,9 +50,7 @@ export async function intake(pool,state,{review=reviewScene}={}){
  return {status:"received",count:missions.length,producer:"poulpe-fiction",mentor:"publisher",execution:"local-review",outcomes};
 }
 async function main(){
- const r=await fetch(source,{signal:AbortSignal.timeout(20000)});
- if(!r.ok)throw Error("Metaverse state HTTP "+r.status);
- const state=await r.json();
+ const state=await loadPrivateState();
  const require=createRequire(resolve(process.env.GERARD_PUBLISHER_DB_PACKAGE));
  const {Pool}=require("pg");const pool=new Pool({connectionString:process.env.DATABASE_URL});
  try{console.log(JSON.stringify(await intake(pool,state)));}finally{await pool.end();}
