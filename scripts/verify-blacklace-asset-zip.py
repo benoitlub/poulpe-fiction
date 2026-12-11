@@ -6,22 +6,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-EXPECTED_SHA256 = "962cb43383c34e339d8b2eb16f366e75750553736c43d97e1099b296e98a8479"
-
-def verify(root):
-    receipt = json.loads((root / "receipt.json").read_text())
-    if (receipt.get("status"), receipt.get("publicationEnabled"), receipt.get("transferConfirmed")) != ("download-verified", False, False):
-        raise ValueError("unverified-receipt")
-    name = EXPECTED_SHA256 + ".zip"
-    if receipt.get("filename") != name or receipt.get("sha256") != EXPECTED_SHA256:
-        raise ValueError("unexpected-archive")
-    filename = root / name
-    size = filename.stat().st_size
-    if not 22 <= size <= 20 * 1024 * 1024 or size != receipt.get("size"):
-        raise ValueError("unexpected-archive-size")
-    with filename.open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != EXPECTED_SHA256:
-            raise ValueError("archive-hash-mismatch")
+def verify_zip(filename):
     with zipfile.ZipFile(filename) as archive:
         entries = archive.infolist()
         if not 1 <= len(entries) <= 256 or sum(x.file_size for x in entries) > 160 * 1024 * 1024:
@@ -38,10 +23,48 @@ def verify(root):
         if archive.testzip() is not None:
             raise ValueError("archive-integrity-failure")
 
-if __name__ == "__main__":
+def verify(root):
+    import re
+    import subprocess
+    receipt = json.loads((root / "receipt.json").read_text())
+    if (receipt.get("contract"),receipt.get("status"),receipt.get("publicationEnabled"),receipt.get("transferConfirmed")) != ("blacklace-asset-receipt-v2","download-verified",False,False):
+        raise ValueError("unverified-receipt")
+    files = receipt.get("files", [])
+    if not 1 <= len(files) <= 10 or sum(f["size"] for f in files) > 25*1024*1024:
+        raise ValueError("invalid-files")
+    seen=set()
+    for f in files:
+        name=f["filename"]
+        if not re.fullmatch(r"[a-f0-9]{64}\.(zip|png|jpg)",name) or name in seen or name.split(".")[0]!=f["sha256"]:
+            raise ValueError("invalid-filename")
+        seen.add(name)
+        p=root/name
+        if p.is_symlink() or not p.is_file() or not 1<=p.stat().st_size<=20*1024*1024 or p.stat().st_size!=f["size"]:
+            raise ValueError("invalid-size")
+        with p.open("rb") as stream:
+            if hashlib.file_digest(stream,"sha256").hexdigest()!=f["sha256"]:
+                raise ValueError("hash-mismatch")
+        if p.suffix==".zip":
+            verify_zip(p)
+        else:
+            from PIL import Image
+            Image.MAX_IMAGE_PIXELS=24_000_000
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("error",Image.DecompressionBombWarning)
+                with Image.open(p) as im:
+                    if im.format != ("PNG" if p.suffix==".png" else "JPEG") or im.width*im.height>24_000_000:
+                        raise ValueError("invalid-image")
+                    im.verify()
+                with Image.open(p) as im:
+                    im.load()
+    receipt["status"]="content-verified"
+    (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+
+if __name__=="__main__":
     try:
         verify(Path(sys.argv[1]))
-    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile):
-        print("Blacklace ZIP verification failed.", file=sys.stderr)
+    except Exception as exc:
+        print("Blacklace asset verification failed: "+type(exc).__name__,file=sys.stderr)
         raise SystemExit(1)
-    print("Blacklace ZIP verified; no extraction, no publication.")
+    print("Blacklace assets verified; no extraction, no publication.")
