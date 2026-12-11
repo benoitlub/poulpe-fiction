@@ -5,6 +5,7 @@ on:
       - '.github/workflows/local-brain.yml'
       - 'scripts/local-brain-test.py'
       - 'scripts/local_brain.py'
+      - 'scripts/shared-brain-mission.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,8 +33,16 @@ jobs:
           echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $RUNNER_TEMP/models/qwen.gguf" | sha256sum -c -
       - name: Real inference
         run: python scripts/local-brain-test.py "$RUNNER_TEMP/models/qwen.gguf"
+      - name: Fetch curated resource catalog
+        run: curl --fail --location --max-time 30 'https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/3e0afcbd8d01e000b4a7538e6a12d793857e3984/docs/shared-resource-catalog.json' -o shared-resource-catalog.json
+      - name: Execute catalog-backed creative mission
+        run: python scripts/shared-brain-mission.py shared-resource-catalog.json
+        env:
+          LOCAL_BRAIN_MODEL: ${{ runner.temp }}/models/qwen.gguf
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: local-brain-evidence
-          path: local-brain-report.json
+          path: |
+            local-brain-report.json
+            shared-brain-receipt.json
