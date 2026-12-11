@@ -1,0 +1,19 @@
+name: Blacklace multiformat intake tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/*blacklace*'
+      - '.github/workflows/blacklace-multiformat-test.yml'
+      - '.github/workflows/gerard-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test scripts/test-blacklace-multiformat-intake.mjs
+      - run: python3 -m py_compile scripts/verify-blacklace-asset-zip.py
