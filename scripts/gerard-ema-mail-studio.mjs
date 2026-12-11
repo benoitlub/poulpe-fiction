@@ -4,7 +4,7 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 
-export async function publisherSource({env=process.env,request=fetch}={}) {
+export async function publisherSource({env=process.env,request=fetch,mission=null}={}) {
   const base=new URL(env.PUBLISHER_URL || 'https://blacklace-publisher-worker.benoitlubert.workers.dev');
   if(base.protocol!=='https:')throw Error('publisher-https-required');
   if(!env.ACTIONS_ID_TOKEN_REQUEST_URL || !env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)throw Error('github-oidc-unavailable');
@@ -14,9 +14,10 @@ export async function publisherSource({env=process.env,request=fetch}={}) {
   if(!tokenResponse.ok)throw Error('github-oidc-http-'+tokenResponse.status);
   const token=await tokenResponse.json();
   if(!token.value)throw Error('github-oidc-token-missing');
-  const response=await request(new URL('/api/gerard/gmail/studio-source',base),{method:'POST',headers:{Authorization:'Bearer '+token.value},signal:AbortSignal.timeout(90000)});
+  const response=await request(new URL(mission?'/api/gerard/gmail/mission-source':'/api/gerard/gmail/studio-source',base),{method:'POST',headers:{Authorization:'Bearer '+token.value,...(mission?{'Content-Type':'application/json'}:{})},...(mission?{body:JSON.stringify(mission)}:{}),signal:AbortSignal.timeout(mission?360000:90000)});
   const source=await response.json();
   if(!response.ok)throw Error(/^gmail-[a-z-]+$/.test(source.reason ?? '')?source.reason:'gmail-studio-source-http-'+response.status);
+  if(mission){if(source.contract!=='gerard-mission-studio-source-v1'||source.messageId!==mission.messageId||source.subject!==mission.subject||source.publicationEnabled!==false||!Array.isArray(source.attachments)||!source.attachments.length||source.attachments.length>10)throw Error('gmail-mission-contract-invalid');return source;}
   if(source.contract!=='gerard-ema-studio-source-v1'||source.message?.id!==source.messageId||source.publicationEnabled!==false)throw Error('gmail-studio-contract-invalid');
   return source;
 }
@@ -63,3 +64,17 @@ async function main(){
   console.log(JSON.stringify({status:'render-verified',sourceSha256:assets[0].sha256,publicationEnabled:false}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)main().catch(e=>{console.error(String(e.message).slice(0,150));process.exitCode=1;});
+
+/** Download all mission files with the existing bounded transport. */
+export async function missionAssets(mission,{env=process.env,request=fetch}={}) {
+ const source=await publisherSource({env,request,mission});
+ if(source.attachments.reduce((n,a)=>n+a.size,0)>25*1024*1024)throw Error('gmail-attachment-limit');
+ const assets=[];
+ for(const a of source.attachments){
+  if(!/^[a-z0-9]+$/.test(a.extension)||!Number.isSafeInteger(a.size)||a.size<1)throw Error('gmail-mission-contract-invalid');
+  const mailbox=await sourceMailbox({messageId:source.messageId,attachment:a},{request});
+  const result=await mailbox('messages/'+source.messageId+'/attachments/'+encodeURIComponent(a.id),a);
+  assets.push({id:a.id,mimeType:a.mimeType,extension:a.extension,bytes:Buffer.from(result.data,'base64url')});
+ }
+ return {messageId:source.messageId,missionNumber:source.missionNumber,assets,publicationEnabled:false};
+}
