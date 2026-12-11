@@ -28,6 +28,50 @@ on:
         default: diffusion
 
 jobs:
+  mission_290_import:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Import verified owner mission rushes
+        run: |
+          node --input-type=module <<'JS'
+          import {missionAssets} from './scripts/gerard-ema-mail-studio.mjs';
+          import {mkdir,writeFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const result=await missionAssets({messageId:'1a2626ec1d95faa5',subject:'Mission #290 — Gérard & Gérard — deux rushs cosmiques'});
+          if(result.missionNumber!==290||result.assets.length!==2||result.assets.some(a=>a.mimeType!=='video/mp4'||a.extension!=='mp4'))throw Error('mission-290-unexpected-assets');
+          await mkdir('mission-290-import',{recursive:true,mode:0o700});
+          const files=[];
+          for(const [i,a] of result.assets.entries()){
+            const filename='rush-'+(i+1)+'.mp4';
+            await writeFile('mission-290-import/'+filename,a.bytes,{mode:0o600});
+            files.push({filename,size:a.bytes.length,sha256:createHash('sha256').update(a.bytes).digest('hex')});
+          }
+          await writeFile('mission-290-import/receipt.json',JSON.stringify({messageId:result.messageId,missionNumber:290,status:'downloaded',files,publicationEnabled:false},null,2));
+          JS
+      - name: Verify both videos decode
+        run: |
+          for f in mission-290-import/*.mp4; do
+            ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -of json "$f"
+            ffmpeg -v error -xerror -i "$f" -map 0:v:0 -f null -
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mission-290-verified-rushes
+          path: mission-290-import/
+          retention-days: 7
+          if-no-files-found: error
+
   studio_prohibited_delivery:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.tentacle == 'studio-prohibited'
     runs-on: ubuntu-latest
