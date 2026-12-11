@@ -17,4 +17,4 @@ export async function intake({load=missionAssets,output=resolve('blacklace-asset
  await writeFile(join(output,'receipt.json'),JSON.stringify(receipt,null,2)+'\n',{mode:0o600});
  return receipt;
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)intake().then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(String(e.message).slice(0,150));process.exitCode=1;});
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)intake().then(()=>console.log('ZIP received for local verification.')).catch(e=>{console.error(String(e.message).slice(0,150));process.exitCode=1;});
