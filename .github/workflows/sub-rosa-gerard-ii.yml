@@ -1,0 +1,33 @@
+name: SUB ROSA presence — Gérard II
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --input-type=module <<'JS'
+          const url=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          url.searchParams.set("audience","sub-rosa-ea-pilot");
+          const exchange=await fetch(url,{headers:{Authorization:"Bearer "+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:"error",signal:AbortSignal.timeout(10000)});
+          if(!exchange.ok)throw Error("OIDC "+exchange.status);
+          const {value}=await exchange.json();
+          const actor="Gérard II";
+          for(const [path,method] of [["/presence","POST"],["/presence","GET"],["/events","GET"]]){
+            const response=await fetch("https://sub-rosa-ea.benoitlubert.workers.dev"+path,{method,headers:{Authorization:"Bearer "+value},redirect:"error",signal:AbortSignal.timeout(12000)});
+            if(!response.ok)throw Error(path+" "+response.status);
+            const result=await response.json();
+            if(result.actor!==actor)throw Error("Unexpected identity");
+            if(method==="GET"&&path==="/presence"&&!result.members?.some(m=>m.actor===actor))throw Error("Presence missing");
+            if(path==="/events"&&!Array.isArray(result.events))throw Error("Journal missing");
+          }
+          console.log(JSON.stringify({actor,verified:true,creativePosts:0}));
+          JS
