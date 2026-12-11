@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {intake,selectMission} from './gerard-blacklace-asset-intake.mjs';
+const env={BLACKLACE_MISSION_SUBJECT:'Mission #27 — Décors Blacklace Island — Rotas V2 UV',BLACKLACE_MESSAGE_ID:'1a26677e1069d1bd'};
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVxkAAAAASUVORK5CYII=','base64');
+const asset=(bytes=png)=>({mimeType:'image/png',extension:'png',bytes});
+const response=(assets)=>({messageId:env.BLACKLACE_MESSAGE_ID,missionNumber:27,publicationEnabled:false,assets});
+test('numbered owner mission selection',()=>{assert.equal(selectMission(env).missionNumber,27);assert.throws(()=>selectMission({...env,BLACKLACE_MISSION_SUBJECT:'arbitrary'}));});
+test('three separate PNGs produce hash-addressed receipt',async()=>{const root=await mkdtemp(join(tmpdir(),'blacklace-'));try{const output=join(root,'new');const assets=[0,1,2].map(n=>asset(Buffer.concat([png,Buffer.from([n])])));const r=await intake({env,output,load:async()=>response(assets)});assert.equal(r.files.length,3);assert.equal(r.transferConfirmed,false);assert.equal(r.publicationEnabled,false);assert.deepEqual(JSON.parse(await readFile(join(output,'receipt.json'),'utf8')),r);}finally{await rm(root,{recursive:true,force:true});}});
+test('reject invalid format, duplicate, unexpected mission and wrong expected hash',async()=>{const root=await mkdtemp(join(tmpdir(),'blacklace-'));try{const output=join(root,'new');for(const assets of [[asset(Buffer.from('not PNG'))],[asset(),asset()],[{...asset(),extension:'zip'}]])await assert.rejects(intake({env,output,load:async()=>response(assets)}));await assert.rejects(intake({env,output,load:async()=>({...response([asset()]),missionNumber:28})}));await assert.rejects(intake({env:{...env,BLACKLACE_EXPECTED_SHA256:'0'.repeat(64)},output,load:async()=>response([asset()])}));}finally{await rm(root,{recursive:true,force:true});}});
