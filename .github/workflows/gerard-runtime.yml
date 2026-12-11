@@ -71,6 +71,10 @@ jobs:
           node scripts/gerard-blacklace-asset-intake.mjs
           python3 scripts/verify-blacklace-asset-zip.py blacklace-asset-intake
           echo 'Attachments received and verified in the runner. No downstream transfer or publication.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Deliver verified private package and trigger Metaverse mission
+        env:
+          METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
+        run: node scripts/bridge-to-metaverse-creator.mjs
       - name: Remove temporary private inputs
         if: always()
         run: rm -rf -- blacklace-asset-intake
