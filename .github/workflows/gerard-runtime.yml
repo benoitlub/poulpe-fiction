@@ -26,10 +26,22 @@ on:
         type: choice
         options: [diffusion, courrier, studio-prohibited, diffusion-automatique, blacklace-import]
         default: diffusion
+      mission_subject:
+        description: Exact owner mail subject for blacklace-import
+        type: string
+        required: false
+      message_id:
+        description: Owner mail message ID for blacklace-import
+        type: string
+        required: false
+      archive_sha256:
+        description: Optional expected SHA256 for a single attachment
+        type: string
+        required: false
 
 jobs:
   blacklace_asset_import:
-    name: Vérifier l’import du ZIP Blacklace (sans publication)
+    name: Vérifier les pièces jointes Blacklace (sans publication)
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.tentacle == 'blacklace-import'
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -46,13 +58,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Fetch and verify the exact owner archive
+      - name: Install image decoder
+        run: python3 -m pip install --disable-pip-version-check Pillow==12.1.1
+      - name: Fetch and verify the exact owner attachments
+        env:
+          BLACKLACE_MISSION_SUBJECT: ${{ inputs.mission_subject }}
+          BLACKLACE_MESSAGE_ID: ${{ inputs.message_id }}
+          BLACKLACE_EXPECTED_SHA256: ${{ inputs.archive_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
           node scripts/gerard-blacklace-asset-intake.mjs
           python3 scripts/verify-blacklace-asset-zip.py blacklace-asset-intake
-          echo 'ZIP received and verified in the runner. No downstream transfer or publication.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Attachments received and verified in the runner. No downstream transfer or publication.' >> "$GITHUB_STEP_SUMMARY"
       - name: Remove temporary private inputs
         if: always()
         run: rm -rf -- blacklace-asset-intake
