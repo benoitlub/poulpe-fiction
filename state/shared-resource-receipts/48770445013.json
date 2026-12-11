@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "resourceId": "qwen3-4b-local",
+  "capability": "json.generate",
+  "status": "completed",
+  "mode": "isolated-catalog-pilot",
+  "createdAt": "2026-12-11T11:12:16.841409+00:00",
+  "catalogSha256": "8fb92bb292fd6c51b6db7ff3f72b1438d7a96b4261f16f7b0058416101ad2167",
+  "result": {
+    "output": {
+      "angle": "Une société où les humains sont programmés pour être heureux, mais leur bonheur est artificiel. Un jeune homme, désespéré par cette réalité, découvre un ancien code de programmation qui permet de 'détacher' l'esprit du système. Il part à l'aventure pour retrouver les traces de ceux qui ont réussi à échapper à l'optimisation, tout en se rend compte que le vrai danger n'est pas l'absence de bonheur, mais l'illusion qu'il y en a.",
+      "hook": "Quand le bonheur est un logiciel, qui est le véritable utilisateur ?"
+    },
+    "usage": {
+      "prompt_tokens": 77,
+      "completion_tokens": 146,
+      "total_tokens": 223
+    },
+    "seconds": 23.25047928500001,
+    "finish_reason": "stop"
+  },
+  "published": false
+}
