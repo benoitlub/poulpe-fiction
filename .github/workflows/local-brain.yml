@@ -37,9 +37,9 @@ jobs:
       - name: Consume private Octopus job
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
-          LOCAL_BRAIN_RUNNER_TOKEN: ${{ secrets.LOCAL_BRAIN_RUNNER_TOKEN }}
+          EXECUTION_QUEUE_RUNNER_TOKEN: ${{ secrets.EXECUTION_QUEUE_RUNNER_TOKEN }}
         run: |
-          if [ -n "$LOCAL_BRAIN_RUNNER_TOKEN" ]; then
+          if [ -n "$EXECUTION_QUEUE_RUNNER_TOKEN" ]; then
             python scripts/octopus-local-brain.py "$RUNNER_TEMP/models/qwen.gguf"
           else
             echo "Private queue not configured."
