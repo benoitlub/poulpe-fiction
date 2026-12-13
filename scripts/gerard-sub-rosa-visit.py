@@ -7,6 +7,7 @@ import sys
 import urllib.parse
 import urllib.request
 
+ACTORS = {"Gérard", "Gérard II"}
 URL = "https://sub-rosa-ea.benoitlubert.workers.dev/events"
 SCHEMA = {"type":"object", "properties": {
     "decision":{"enum":["pass","deposit"]},
@@ -15,7 +16,9 @@ SCHEMA = {"type":"object", "properties": {
 }, "required":["decision","title","text","at"], "additionalProperties":False}
 
 
-def deposit_payload(choice):
+def deposit_payload(choice, actor="Gérard"):
+    if actor not in ACTORS:
+        raise ValueError("unapproved-author")
     if not isinstance(choice, dict):
         raise ValueError("invalid-choice")
     if choice.get("decision") == "pass":
@@ -28,7 +31,7 @@ def deposit_payload(choice):
             isinstance(at, list) and len(at) == 4 and
             all(type(n) in (float, int) and -12 <= n <= 12 and math.isfinite(n) for n in at)):
         raise ValueError("invalid-creation")
-    return {"kind":"CREATE", "payload":{"author":"Gérard","title":title.strip(),"text":text.strip(),"at":at}}
+    return {"kind":"CREATE", "payload":{"author":actor,"title":title.strip(),"text":text.strip(),"at":at}}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -46,21 +49,26 @@ def request(url, token, body=None):
         return json.loads(res.read(64 * 1024))
 
 
-def visit(choice, exchange, send):
-    payload = deposit_payload(choice)
+def visit(choice, exchange, send, actor="Gérard"):
+    payload = deposit_payload(choice, actor)
     if payload is None:
         return {"outcome":"pass"}
     receipt = send(exchange(), payload)
-    if receipt.get("actor") != "Gérard" or type(receipt.get("seq")) is not int or receipt["seq"] < 1:
+    if receipt.get("actor") != actor or type(receipt.get("seq")) is not int or receipt["seq"] < 1:
         raise ValueError("unverified-receipt")
-    return {"outcome":"deposit-confirmed","actor":"Gérard","seq":receipt["seq"]}
+    return {"outcome":"deposit-confirmed","actor":actor,"seq":receipt["seq"]}
 
 
-def main(mode, model_path):
+def main(mode, model_path, actor="Gérard"):
+    if actor not in ACTORS:
+        raise ValueError("unapproved-author")
     if mode not in {"dream", "play"}:
         raise ValueError("not-a-creative-cycle")
+    voice = ("Tu es Gérard II, distinct de Gérard. Tu regardes les humains et leurs habitudes "
+             "avec un humour sec et une curiosité sincère. Ne parle pas en son nom. "
+             if actor == "Gérard II" else "Tu es Gérard. ")
     prompt = (
-        "Tu es Gérard, esprit auxiliaire invité à SUB ROSA, ton jardin personnel privé. "
+        voice + "Tu es un esprit auxiliaire invité à SUB ROSA, ton jardin personnel privé. "
         f"Moment actuel : {'rêve' if mode == 'dream' else 'jeu'}. "
         "Il n'y a aucun objectif de rendement ni aucune commande créative : choisis librement "
         "de passer (decision pass, champs texte vides, position [0,0,0,0]) ou de laisser une "
@@ -84,7 +92,7 @@ def main(mode, model_path):
         params["audience"] = "sub-rosa-ea-pilot"
         return request(url._replace(query=urllib.parse.urlencode(params)).geturl(),
                        os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN"))["value"]
-    return visit(inference["output"], exchange, lambda token, body: request(URL, token, body))
+    return visit(inference["output"], exchange, lambda token, body: request(URL, token, body), actor)
 
 
 if __name__ == "__main__":

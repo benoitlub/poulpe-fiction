@@ -24,6 +24,16 @@ class VisitTests(unittest.TestCase):
             return {"actor":"Gérard","seq":5}
         self.assertEqual(mod.visit(CHOICE, lambda:"stub", send)["seq"], 5)
 
+    def test_gerard_ii_has_a_distinct_signature(self):
+        def send(token, body):
+            self.assertEqual(body["payload"]["author"], "Gérard II")
+            return {"actor":"Gérard II", "seq":7}
+        self.assertEqual(mod.visit(CHOICE, lambda:"stub", send, "Gérard II")["actor"], "Gérard II")
+        with self.assertRaises(ValueError):
+            mod.visit(CHOICE, lambda:"stub", lambda *_:{"actor":"Gérard","seq":7}, "Gérard II")
+        with self.assertRaises(ValueError):
+            mod.visit(CHOICE, self.forbidden, self.forbidden, "Clochette")
+
     def test_rejects_malformed_creations_before_authentication(self):
         for bad in ({**CHOICE, "text":""}, {**CHOICE, "at":[0,0,float("nan"),0]}, {**CHOICE, "title":"x"*91}):
             with self.assertRaises(ValueError):

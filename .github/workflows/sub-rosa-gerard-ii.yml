@@ -1,6 +1,12 @@
-name: SUB ROSA presence — Gérard II
+name: SUB ROSA private visit — Gérard II
 on:
   workflow_dispatch:
+    inputs:
+      creative_cycle:
+        description: 'Optional personal visit; none is presence only'
+        type: choice
+        options: [none, dream, play]
+        default: none
 permissions:
   contents: read
   id-token: write
@@ -31,3 +37,39 @@ jobs:
           }
           console.log(JSON.stringify({actor,verified:true,creativePosts:0}));
           JS
+
+  creative_visit:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && (inputs.creative_cycle == 'dream' || inputs.creative_cycle == 'play')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: gerard-ii-sub-rosa-creative
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache/restore@v4
+        id: weights
+        with:
+          path: ${{ runner.temp }}/models/qwen.gguf
+          key: qwen3-4b-q4km-bc640142-v1
+      - name: Explain an unavailable local model without using a paid fallback
+        if: steps.weights.outputs.cache-hit != 'true'
+        run: echo 'Private visit skipped because the existing local model cache is unavailable.'
+      - name: Verify weights and install existing CPU inference
+        if: steps.weights.outputs.cache-hit == 'true'
+        run: |
+          echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $RUNNER_TEMP/models/qwen.gguf" | sha256sum -c -
+          pip install llama-cpp-python==0.3.16 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Let Gérard II choose privately; log only the outcome
+        if: steps.weights.outputs.cache-hit == 'true'
+        env:
+          CREATIVE_CYCLE: ${{ inputs.creative_cycle }}
+        run: python scripts/gerard-sub-rosa-visit.py "$CREATIVE_CYCLE" "$RUNNER_TEMP/models/qwen.gguf" "Gérard II"
