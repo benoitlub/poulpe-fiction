@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { isSimulatedHarvest, isCrossParcelYaebaliHarvest, isOffDomainYaebaliHarvest } from "./gerard-compost.mjs";
 import { searchBusinessSources, searchPublisherJobPages } from "./gerard-b2b-bridge.mjs";
 import { runCommunityRadar } from "./gerard-community-radar.mjs";
+import { runSocialiser, socialDue, selectSocialSeed, socialProjects } from "./gerard-socialiser.mjs";
 import { pendingOwnerPriority, isJobSearchSeed, selectCultivationSeed, classifyTextFailure, harvestScopeInstruction } from "./gerard-cultivation-policy.mjs";
 import { providerRetry } from "./gerard-provider-retry.mjs";
 import { prepareProhibitedGameplay, prohibitedGameplaySeedId } from "./gerard-prohibited-gameplay.mjs";
@@ -52,7 +53,7 @@ function jobSearchDue(state) {
 function decideMode(state = {}, inventory = {}) {
   if (JOB_SEARCH_ONLY) return { mode: "cultivate", reason: "candidatures-manual-check" };
   const forced = process.env.GERARD_MODE?.trim();
-  if (forced && ["dream", "cultivate", "play", "symbiosis", "rest"].includes(forced)) {
+  if (forced && ["dream", "cultivate", "play", "symbiosis", "rest", "socialiser"].includes(forced)) {
     return { mode: forced, reason: "manual-override" };
   }
   // Protect one personal opportunity after seven professional production cycles.
@@ -77,6 +78,7 @@ function decideMode(state = {}, inventory = {}) {
   const boundedCooldownUntil = cooldownUntil;
   if (Number.isFinite(boundedCooldownUntil) && Date.now() < boundedCooldownUntil) return { mode: "symbiosis", reason: "ai-rate-limit-cooldown", retryAt: new Date(boundedCooldownUntil).toISOString() };
   if (inventory.ownerPriority) return { mode: "cultivate", reason: "dated-owner-priority" };
+  if (process.env.GERARD_TENTACLE === "production" && inventory.socialReady && socialDue(state) && process.env.GERARD_SOCIAL_FREE_SEARCH_VERIFIED === "true") return { mode: "socialiser", reason: "community-discovery-opportunity" };
   const backlog = inventory.activeHarvests ?? 0;
   const seedCount = inventory.seedCount ?? 0;
   const lastCultivate = [...recent].reverse().findIndex(x => x.mode === "cultivate");
@@ -109,10 +111,11 @@ async function loadInventory(state = {}) {
     activeHarvests = (Array.isArray(data.harvests) ? data.harvests : [])
       .filter(x => x?.state !== "archived" && x?.state !== "composted" && x?.capability !== "candidature.draft" && typeof x?.content === "string" && x.content.trim()).length;
   } catch (_) {}
-  return { ownerPriority: Boolean(pendingOwnerPriority(seeds, state)), seedCount: seeds.length, jobSearch: seeds.some(isJobSearchSeed), activeHarvests };
+  return { ownerPriority: Boolean(pendingOwnerPriority(seeds, state)), seedCount: seeds.length, jobSearch: seeds.some(isJobSearchSeed), socialReady: Boolean(selectSocialSeed(socialProjects(seeds),state)), activeHarvests };
 }
 
 const MODE_INTENTS = {
+  socialiser: { title: "Gérard socialise", objective: "Découvrir des communautés pertinentes sans dépenses ni envoi externe.", requiredCapabilities: [] },
   dream: { title: "Gérard rêve", objective: "Explorer librement des associations d'idées dans son jardin personnel SUB ROSA, sans objectif professionnel ni obligation de contribution.", requiredCapabilities: ["knowledge.search"] },
   cultivate: { title: "Gérard récolte une parcelle", objective: "Faire avancer une graine existante du jardin vers une récolte réelle et exploitable.", requiredCapabilities: [] },
   play: { title: "Gérard joue", objective: "Explorer une curiosité personnelle dans SUB ROSA, sans objectif commercial ni ressource coûteuse; rester libre de ne rien partager.", requiredCapabilities: ["knowledge.search"] },
@@ -444,6 +447,14 @@ async function main() {
   let result;
   if (mode === "symbiosis") {
     result = await runSymbiosis(state);
+  } else if (mode === "socialiser") {
+    if (process.env.GERARD_SOCIAL_FREE_SEARCH_VERIFIED !== "true") result = {status:"deferred",decision:"free-search-not-verified",published:false};
+    else {
+      try {
+        result = await runSocialiser(socialProjects(await loadSeeds()),state,{search:(query,index,seed)=>searchBusinessSources({publisherUrl:PUBLISHER_URL,operationId:`${operationId}-community-${index}`,seed:{...seed,businessSearchQuery:query},call:callJson})});
+        state.lastSocialiser = {at:nowIso(),...result};
+      } catch { result={status:"deferred",decision:"community-search-unavailable",published:false}; }
+    }
   } else if (mode === "cultivate") {
     const seeds = await loadSeeds();
     const selectedSeed = selectSeedForRotation(seeds, state);
