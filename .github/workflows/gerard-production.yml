@@ -171,7 +171,24 @@ jobs:
         env:
           PUBLISHER_JOB_SCRIPTS_DIR: ${{ github.workspace }}/publisher/scripts
           GERARD_JOB_SEARCH_ONLY: ${{ inputs.candidatures_only }}
-        run: node scripts/gerard-cycle.mjs
+        run: |
+          printf 'started_ms=%s\n' "$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+          node scripts/gerard-cycle.mjs
+
+      - name: Offer a private visit during an existing creative cycle
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.run_attempt == 1 && steps.restore_private.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: poulpe-fiction
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CYCLE_STARTED_MS: ${{ steps.cultivate.outputs.started_ms }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode="$(node scripts/gerard-sub-rosa-cycle.mjs)"
+          if [[ "$mode" == dream || "$mode" == play ]]; then
+            gh workflow run sub-rosa-pilot.yml --repo "$GITHUB_REPOSITORY" --ref main -f creative_cycle="$mode"
+          fi
 
       - name: Report general cultivation failure separately from social preparation
         if: steps.cultivate.outcome == 'failure'
