@@ -11,13 +11,14 @@ export function communityRadarConfig(seed, template) {
   if (!Array.isArray(c.audience) || !c.audience.length || !c.offer) throw new Error('invalid-community-config');
   return { ...template, parcelId: seed.parcelId, knowledgeSlug: seed.knowledgeSlug,
     audience: c.audience, offer: c.offer, geography: c.geography || [], languages: c.languages || ['fr'],
-    channels: c.channels || template.channels };
+    channels: c.channels || template.channels, platformDiscovery: c.platformDiscovery === true };
 }
 
 export function communityRadarQueries(config) {
   const tokens = { audience: config.audience.join(' '), offer: config.offer,
     geography: config.geography.join(' ') };
-  return config.discovery.queryTemplates.map(s => s.replace(/{{(audience|offer|geography)}}/g, (_, k) => tokens[k]).trim());
+  const base = config.discovery.queryTemplates.map(s => s.replace(/{{(audience|offer|geography)}}/g, (_, k) => tokens[k]).trim());
+  return config.platformDiscovery ? config.channels.map((_, i) => base[i % base.length]) : base;
 }
 
 export function normalizeCommunityCandidates(candidates, config, checkedAt = new Date().toISOString()) {
@@ -67,6 +68,11 @@ export async function runCommunityRadar(seed, { search, templateUrl = TEMPLATE_U
   }
   const incoming = normalizeCommunityCandidates(found, config);
   const communities = mergeCommunityRecords(stored.communities, incoming);
+  // Discovery is not evidence that rules, membership or posting permissions are verified.
+  for (const row of communities) if (row.parcelId === config.parcelId && row.status === 'discovered') {
+    row.nextAction = 'review-public-discussion-and-rules';
+    row.participationAccess = 'unverified';
+  }
   await mkdir(new URL('./', outputUrl), { recursive: true });
   await writeFile(outputUrl, JSON.stringify({ version: 1, outreachEnabled: false, communities }, null, 2) + '\n');
   return { status: incoming.length ? 'discovered' : 'no-verified-sources', count: incoming.length,
