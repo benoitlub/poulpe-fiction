@@ -71,7 +71,15 @@ jobs:
           node scripts/gerard-blacklace-asset-intake.mjs
           python3 scripts/verify-blacklace-asset-zip.py blacklace-asset-intake
           echo 'Attachments received and verified in the runner. Delivery is a separate step; no publication.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Store verified private package durably
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GERARD_PUBLISHER_DB_PACKAGE: ${{ runner.temp }}/metaverse-db/package.json
+        run: |
+          npm install --prefix "$RUNNER_TEMP/metaverse-db" --no-audit --no-fund --ignore-scripts pg@8.22.0
+          node scripts/metaverse-private-outbox.mjs
       - name: Deliver verified private package and trigger Metaverse mission
+        if: ${{ vars.METAVERSE_DIRECT_GIT_DELIVERY == 'true' }}
         env:
           METAVERSE_CREATOR_REPOSITORY: ${{ vars.METAVERSE_CREATOR_REPOSITORY || 'benoitlub/metaverse-creator' }}
           METAVERSE_CREATOR_BRANCH: ${{ vars.METAVERSE_CREATOR_BRANCH || 'main' }}

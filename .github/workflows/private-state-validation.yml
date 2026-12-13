@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/gerard-private-runtime.mjs'
+      - 'scripts/metaverse-private-outbox.mjs'
+      - 'scripts/test-metaverse-private-outbox.mjs'
       - 'scripts/gerard-state-summary.mjs'
       - '.github/workflows/private-state-validation.yml'
       - '.github/workflows/gerard-runtime.yml'
@@ -10,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/gerard-private-runtime.mjs'
+      - 'scripts/metaverse-private-outbox.mjs'
+      - 'scripts/test-metaverse-private-outbox.mjs'
       - '.github/workflows/private-state-validation.yml'
 permissions:
   contents: read
@@ -96,3 +100,5 @@ jobs:
           assert.equal((await read('gerard-state.json')).lastMode, 'play');
           assert.equal((await read('next-social-publication.json')).delivery.postId, 'fixture');
           NODE
+
+      - run: node scripts/test-metaverse-private-outbox.mjs
