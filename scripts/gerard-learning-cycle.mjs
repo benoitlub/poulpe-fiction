@@ -107,6 +107,25 @@ export function integrateAdaptiveEvidence(learning, decision, publication, now =
     adaptiveEvidence: { status: 'observed', parcelId, cycleId, advice, updatedAt: now } };
 }
 
+
+// Read-only aggregation: the learning tentacle never overwrites another lane.
+export function sharedIncidentProgress(lanes) {
+  const sources = {};
+  for (const [name, state] of Object.entries(lanes)) {
+    if (!state || state.publicProjection === true || !state.learningProgress) {
+      sources[name] = { status: 'not-observed' };
+      continue;
+    }
+    const p = state.learningProgress;
+    const counts = {};
+    for (const key of ['attempts','ok','deferred','failed','recurrentFailures','unresolved']) {
+      counts[key] = Number.isSafeInteger(p[key]) && p[key] >= 0 ? p[key] : null;
+    }
+    sources[name] = { status:'observed', week:p.week, ...counts };
+  }
+  return { sources, autonomousResolutions:null, humanInterventions:null, commercialResults:null };
+}
+
 async function main() {
   const garden = new URL('../garden/', import.meta.url);
   const read = async (filename, fallback = {}) => {
@@ -135,6 +154,10 @@ async function main() {
       evidenceCount: evidence.advice?.evidenceIds?.length ?? 0,
     }));
   }
+  result.sharedIncidentProgress = sharedIncidentProgress({
+    cultivation: await read('gerard-state.json'),
+    studio: await read('gerard-studio-state.json'),
+  });
   const publication=await read('next-social-publication.json');
   const book=canonicalBook(publication.seedId);
   if(book) {
