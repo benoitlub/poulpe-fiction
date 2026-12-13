@@ -55,3 +55,21 @@ export async function runSocialiser(seeds, state, {search, radar = runCommunityR
   }});
   return {status:result.count?'ok':'deferred',decision:'social-discovery-review',seedId:seed.seedId,parcelId:seed.parcelId,access,discovered:result.count,contacted:0,published:false,spendAuthorized:false};
 }
+
+// Separate discovery seeds: no change to production seeds or publication routing.
+export function socialProjects(seeds = []) {
+  const projects = [
+    ['flute-et-reflute','flute-et-reflute','Flûte et Re-Flûte',['science-fiction humoristique','lecture','intelligence artificielle']],
+    ['grammaire-du-reel','grammaire-du-reel','La Grammaire du Réel',['science-fiction','philosophie','lecteurs']],
+    ['terra','terra','Terra fiction cosmique',['astronomie','science-fiction','lecteurs']],
+    ['gerard-et-gerard','gerard-et-gerard','Gérard et Gérard',['humour absurde','science-fiction']],
+    ['prohibited-online','prohibited-online','Pro.Hibited',['jeux de société adultes','jeux indépendants']],
+    ['blacklace-dice','blacklace-dice','Blacklace Dice',['créativité','organisation','jeux de dés']],
+    ['blacklace-echo','blacklace-echo','Blacklace Island',['art numérique','univers immersifs']]
+  ];
+  const existing = seeds.filter(s=>s?.templates?.some(t=>t.id==='community-radar' && t.enabled!==false));
+  return [...existing,...projects.filter(([id])=>!existing.some(s=>s.parcelId===id)).map(([id,slug,offer,audience])=>({
+    seedId:'social-'+id,parcelId:id,knowledgeSlug:slug,objective:'Discover relevant public communities for '+offer,
+    templates:[{id:'community-radar',enabled:true,config:{offer,audience,languages:['fr']}}]
+  }))];
+}
