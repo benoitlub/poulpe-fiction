@@ -58,12 +58,13 @@ export function classifyTextFailure(summary) {
   return { code: 'text-generation-failed', reason: 'unclassified-provider-failure' };
 }
 
-export function harvestScopeInstruction(seed, history = []) {
+export function harvestScopeInstruction(seed, history = [], incidents = {}) {
   const prior = [...(Array.isArray(history) ? history : [])].reverse().find(entry => entry?.seedId === seed.seedId && entry?.mode === 'cultivate');
-  const narrow = prior?.error === 'gemini-text-incomplete-content' || prior?.provider?.reason === 'output-budget-exceeded';
+  const recurrent = Object.values(incidents).some(x => x.seedId === seed.seedId && x.occurrences >= 2 && x.status === 'unresolved');
+  const narrow = recurrent || prior?.error === 'gemini-text-incomplete-content' || prior?.provider?.reason === 'output-budget-exceeded';
   return [
     `Périmètre unique : ${seed.title || seed.seedId}. Les autres projets cités dans les sources sont du contexte, pas des sujets à promouvoir ici.`,
-    narrow ? 'La tentative précédente dépassait le budget de sortie. Livre une seule pièce terminée, en 120 mots maximum.'
+    narrow ? 'Une difficulté précédente impose une stratégie plus étroite. Livre une seule pièce terminée, en 120 mots maximum.'
       : 'Livre une seule pièce directement exploitable en 200 mots maximum. Si la demande est vaste, termine sa première pièce utile plutôt que de dresser un nouveau plan général.',
     "N'annonce aucun résultat, contact, publication ou revenu sans preuve fournie.",
   ].join('\n');
