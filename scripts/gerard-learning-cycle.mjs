@@ -4,6 +4,7 @@ import {canonicalBook} from './gerard-book-catalog.mjs';
 /** Retain a traceable experiment across cycles; provider analytics are reconciled separately. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { recordEvent, adviseNextDecision } from './gerard-adaptive-hooks.mjs';
 import { integrateOwnerFeedback } from './gerard-owner-feedback.mjs';
 import { editorialMix, suggestEditorialCategory } from './gerard-editorial-mix.mjs';
@@ -95,7 +96,9 @@ export function integrateAdaptiveEvidence(learning, decision, publication, now =
     return { ...learning, adaptiveEvidence: { ...(learning?.adaptiveEvidence ?? {}), status: 'insufficient-evidence' } };
   }
   const prior = learning?.adaptiveEvents ?? { events: [] };
-  const eventId = `delivery:${parcelId}:${cycleId}`;
+  // A later provider observation in the same cycle must not be hidden by the first one.
+  const fingerprint = createHash('sha256').update(JSON.stringify([status, publication.delivery?.providerStatus ?? null])).digest('hex');
+  const eventId = `delivery:${parcelId}:${cycleId}:${fingerprint}`;
   const existing = prior.events?.find(e => e.eventId === eventId);
   const event = existing ?? {
     eventId, cycleId, parcelId, kind: 'delivery', at: now,
