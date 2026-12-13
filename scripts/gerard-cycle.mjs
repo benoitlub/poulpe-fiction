@@ -7,6 +7,7 @@
  */
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { recordLearningIncident } from "./gerard-learning-incidents.mjs";
 import { creativeBenchmarkPrompt, loadCreativeBenchmarks } from "./gerard-creative-benchmarks.mjs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -704,29 +705,7 @@ async function main() {
     ...(result.harvest?.provider ? { provider: result.harvest.provider, code: result.harvest.provider.code } : {}),
     feedback: result.harvest?.provider?.reason === "output-budget-exceeded" ? "narrow-next-deliverable" : result.status === "deferred" ? "await-new-evidence" : result.status === "ok" ? "observe-downstream-results" : "avoid-blind-retry",
   };
-  // Keep unresolved incidents outside the rolling history. A successful cycle
-  // is not proof that an earlier incident was repaired.
-  state.openLearningIncidents ??= {};
-  if (learningEntry.error) {
-    const key = JSON.stringify([learningEntry.mode, learningEntry.parcelId, learningEntry.seedId, learningEntry.error]);
-    const prior = Object.hasOwn(state.openLearningIncidents, key) ? state.openLearningIncidents[key] : null;
-    state.openLearningIncidents[key] = { ...learningEntry, firstSeenAt: prior?.firstSeenAt ?? learningEntry.at, occurrences: (prior?.occurrences ?? 0) + 1, status: "unresolved" };
-  }
-  const week = new Date(learningEntry.at);
-  week.setUTCDate(week.getUTCDate() - (week.getUTCDay() + 6) % 7);
-  const weekKey = week.toISOString().slice(0,10);
-  state.learningWeeks ??= {};
-  const tally = state.learningWeeks[weekKey] ?? { attempts: 0, ok: 0, deferred: 0, failed: 0, recurrentFailures: 0 };
-  tally.attempts++;
-  if (learningEntry.outcome === "ok") tally.ok++;
-  else if (learningEntry.outcome === "deferred") tally.deferred++;
-  else {
-    tally.failed++;
-    const key = JSON.stringify([learningEntry.mode, learningEntry.parcelId, learningEntry.seedId, learningEntry.error]);
-    if (state.openLearningIncidents[key]?.occurrences > 1) tally.recurrentFailures++;
-  }
-  state.learningWeeks[weekKey] = tally;
-  state.learningProgress = { week: weekKey, ...tally, unresolved: Object.keys(state.openLearningIncidents).length, autonomousResolutions: null, humanInterventions: null, commercialResults: null };
+  recordLearningIncident(state, learningEntry);
   state.learningHistory = [...(Array.isArray(state.learningHistory) ? state.learningHistory : []).slice(-49), learningEntry];
   state.history = [...(state.history || []).slice(-19), { at: nowIso(), mode, reason: decision.reason, operationId, result: result.status }];
   state.lastMode = mode; state.lastRunAt = nowIso(); state.lastResult = result; await saveState(state);
