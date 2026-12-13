@@ -62,9 +62,21 @@ export async function loadCreativeBenchmarks(subjects) {
   }
 }
 
-export function creativeBenchmarkPrompt(references) {
-  if (!references.length) return [];
+export function audienceDiscoveryPrompt() {
   return [
+    "Découverte de nouvelle audience (conseil créatif, sans garantie de viralité) : partir du public qui ignore encore le projet, de sa curiosité et du format choisi.",
+    "Pour une vidéo courte, proposer une accroche autonome dans les 0–2 secondes, concrète et tenue par le contenu ; éviter le jargon et les introductions de couverture répétitives.",
+    "Construire des micro-révélations, un rythme visuel pertinent, une chute ou une boucle naturelle ; privilégier les scènes originales, sans clickbait ni interactions artificielles.",
+    "Formuler une hypothèse et une variante créative, choisir un indicateur (rétention, partages, sauvegardes, portée ou clics) et comparer seulement les données vérifiées de formats comparables.",
+    "Distinguer la provenance créative (human, assisted, autonomous, unknown) du transport : publier une création humaine ne la rend pas autonome. Ne jamais revendiquer une création sans preuve.",
+    "Ces conseils ne doivent ni bloquer la production ni modifier les publications existantes. Ne pas inventer de statistiques ou de références."
+  ];
+}
+
+export function creativeBenchmarkPrompt(references = []) {
+  if (!references.length) return audienceDiscoveryPrompt();
+  return [
+    ...audienceDiscoveryPrompt(),
     "Pistes facultatives issues de la veille Publisher. Les vues sont des observations publiques, jamais une preuve d’efficacité ni des faits sur le projet.",
     "Si cela aide le livrable, adapte une seule mécanique à un contenu original. N’insère ni référence, ni chiffre concurrent, ni commentaire de travail dans le texte public.",
     ...references.map(ref => ref.project + " · " + ref.views + " vues le " + ref.measuredAt + " · " + ref.duration + " · " + ref.experiment),
