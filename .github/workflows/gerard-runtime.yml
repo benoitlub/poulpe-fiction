@@ -84,7 +84,10 @@ jobs:
   mission_290_import:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GERARD_TENTACLE: mail-recovery
     permissions:
       contents: read
       id-token: write
@@ -95,6 +98,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Restore private memory
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gerard-db" --no-audit --no-fund --ignore-scripts pg@8.22.0
+          echo "GERARD_PUBLISHER_DB_PACKAGE=$RUNNER_TEMP/gerard-db/package.json" >> "$GITHUB_ENV"
+          GERARD_PUBLISHER_DB_PACKAGE="$RUNNER_TEMP/gerard-db/package.json" node scripts/gerard-private-runtime.mjs hydrate
       - name: Import verified owner mission rushes
         run: |
           node --input-type=module <<'JS'
@@ -110,7 +118,7 @@ jobs:
             await writeFile('mission-290-import/'+filename,a.bytes,{mode:0o600});
             files.push({filename,size:a.bytes.length,sha256:createHash('sha256').update(a.bytes).digest('hex')});
           }
-          await writeFile('mission-290-import/receipt.json',JSON.stringify({messageId:result.messageId,missionNumber:290,status:'downloaded',files,publicationEnabled:false},null,2));
+          await writeFile('mission-290-import/receipt.json',JSON.stringify({messageId:result.messageId,missionNumber:290,status:'downloaded',recovery:result.recovery,files,publicationEnabled:false},null,2));
           JS
       - name: Verify both videos decode
         run: |
@@ -118,12 +126,35 @@ jobs:
             ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -of json "$f"
             ffmpeg -v error -xerror -i "$f" -map 0:v:0 -f null -
           done
+      - name: Record verified decode in receipt
+        run: |
+          jq '.status="decode-verified"' mission-290-import/receipt.json > mission-290-import/receipt.tmp
+          mv mission-290-import/receipt.tmp mission-290-import/receipt.json
       - uses: actions/upload-artifact@v4
+        id: verified_artifact
         with:
           name: mission-290-verified-rushes
           path: mission-290-import/
           retention-days: 7
           if-no-files-found: error
+
+      - name: Persist verified recovery evidence in shared private memory
+        env:
+          VERIFIED_ARTIFACT_ID: ${{ steps.verified_artifact.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFile,writeFile} from 'node:fs/promises';
+          const r=JSON.parse(await readFile('mission-290-import/receipt.json','utf8'));
+          if(r.status!=='decode-verified'||r.publicationEnabled!==false||!/^\d+$/.test(process.env.VERIFIED_ARTIFACT_ID??'')||![1,2].includes(r.recovery?.attempts)||r.recovery.recovered!==(r.recovery.attempts===2)||r.files.length!==2||r.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))throw Error('mission-recovery-evidence-invalid');
+          const path='garden/gerard-mail-recovery-evidence.json';
+          let prior={entries:[]};try{prior=JSON.parse(await readFile(path,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+          if(!Array.isArray(prior.entries))throw Error('mission-recovery-history-invalid');
+          const key=r.messageId+':'+r.files.map(f=>f.sha256).join(':');
+          if(!prior.entries.some(e=>e.key===key))prior.entries.push({key,missionNumber:r.missionNumber,attempts:r.recovery.attempts,recovered:r.recovery.recovered,artifactId:process.env.VERIFIED_ARTIFACT_ID,verifiedAt:new Date().toISOString(),status:'decode-verified',publicationEnabled:false});
+          await writeFile(path,JSON.stringify(prior,null,2)+'\n');
+          JS
+          node scripts/gerard-private-runtime.mjs persist
 
   studio_prohibited_delivery:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.tentacle == 'studio-prohibited'

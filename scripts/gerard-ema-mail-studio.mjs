@@ -78,7 +78,9 @@ export async function recoverMissionImport(attempt, {pause = ms => new Promise(r
 
 /** Download all mission files with the existing bounded transport. */
 export async function missionAssets(mission,{env=process.env,request=fetch}={}) {
+ let attempts=0;
  return recoverMissionImport(async () => {
+ attempts++;
  const source=await publisherSource({env,request,mission});
  if(source.attachments.reduce((n,a)=>n+a.size,0)>25*1024*1024)throw Error('gmail-attachment-limit');
  const assets=[];
@@ -88,6 +90,6 @@ export async function missionAssets(mission,{env=process.env,request=fetch}={}) 
   const result=await mailbox('messages/'+source.messageId+'/attachments/'+encodeURIComponent(a.id),a);
   assets.push({id:a.id,mimeType:a.mimeType,extension:a.extension,bytes:Buffer.from(result.data,'base64url')});
  }
- return {messageId:source.messageId,missionNumber:source.missionNumber,assets,publicationEnabled:false};
+ return {messageId:source.messageId,missionNumber:source.missionNumber,assets,publicationEnabled:false,recovery:{attempts,recovered:attempts===2,scope:'attachment-download'}};
  });
 }
