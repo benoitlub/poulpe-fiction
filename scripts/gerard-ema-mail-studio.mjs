@@ -65,8 +65,20 @@ async function main(){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)main().catch(e=>{console.error(String(e.message).slice(0,150));process.exitCode=1;});
 
+/** Refresh the authenticated source once after a transient attachment failure.
+ * Never retry authorization, identity, size or integrity failures. */
+export async function recoverMissionImport(attempt, {pause = ms => new Promise(resolve => setTimeout(resolve,ms))} = {}) {
+ try { return await attempt(); }
+ catch(error) {
+  if (!['gmail-attachment-download-failed','TimeoutError'].includes(error?.message) && error?.name !== 'TimeoutError') throw error;
+  await pause(1500);
+  return await attempt();
+ }
+}
+
 /** Download all mission files with the existing bounded transport. */
 export async function missionAssets(mission,{env=process.env,request=fetch}={}) {
+ return recoverMissionImport(async () => {
  const source=await publisherSource({env,request,mission});
  if(source.attachments.reduce((n,a)=>n+a.size,0)>25*1024*1024)throw Error('gmail-attachment-limit');
  const assets=[];
@@ -77,4 +89,5 @@ export async function missionAssets(mission,{env=process.env,request=fetch}={}) 
   assets.push({id:a.id,mimeType:a.mimeType,extension:a.extension,bytes:Buffer.from(result.data,'base64url')});
  }
  return {messageId:source.messageId,missionNumber:source.missionNumber,assets,publicationEnabled:false};
+ });
 }
