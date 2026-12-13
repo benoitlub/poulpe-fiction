@@ -129,6 +129,19 @@ export function sharedIncidentProgress(lanes) {
   return { sources, autonomousResolutions:null, humanInterventions:null, commercialResults:null };
 }
 
+export function summarizeMailRecovery(history) {
+  if (!Array.isArray(history?.entries)) return {status:'not-observed',verifiedImports:null,recoveredImports:null};
+  const verified = new Map();
+  for (const e of history.entries) {
+    if (e?.status !== 'decode-verified' || e.publicationEnabled !== false ||
+        typeof e.key !== 'string' || !/^\d+$/.test(e.artifactId ?? '') ||
+        ![1,2].includes(e.attempts) || e.recovered !== (e.attempts === 2)) continue;
+    verified.set(e.key,e);
+  }
+  return {status:verified.size?'observed':'not-observed',verifiedImports:verified.size||null,
+    recoveredImports:verified.size?[...verified.values()].filter(e=>e.recovered).length:null};
+}
+
 async function main() {
   const garden = new URL('../garden/', import.meta.url);
   const read = async (filename, fallback = {}) => {
@@ -161,6 +174,7 @@ async function main() {
     cultivation: await read('gerard-state.json'),
     studio: await read('gerard-studio-state.json'),
   });
+  result.sharedIncidentProgress.mailRecovery = summarizeMailRecovery(await read('gerard-mail-recovery-evidence.json'));
   const publication=await read('next-social-publication.json');
   const book=canonicalBook(publication.seedId);
   if(book) {
