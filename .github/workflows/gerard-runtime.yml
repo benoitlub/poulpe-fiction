@@ -110,7 +110,7 @@ jobs:
             await writeFile('mission-290-import/'+filename,a.bytes,{mode:0o600});
             files.push({filename,size:a.bytes.length,sha256:createHash('sha256').update(a.bytes).digest('hex')});
           }
-          await writeFile('mission-290-import/receipt.json',JSON.stringify({messageId:result.messageId,missionNumber:290,status:'downloaded',files,publicationEnabled:false},null,2));
+          await writeFile('mission-290-import/receipt.json',JSON.stringify({messageId:result.messageId,missionNumber:290,status:'downloaded',recovery:result.recovery,files,publicationEnabled:false},null,2));
           JS
       - name: Verify both videos decode
         run: |
@@ -118,6 +118,10 @@ jobs:
             ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -of json "$f"
             ffmpeg -v error -xerror -i "$f" -map 0:v:0 -f null -
           done
+      - name: Record verified decode in receipt
+        run: |
+          jq '.status="decode-verified"' mission-290-import/receipt.json > mission-290-import/receipt.tmp
+          mv mission-290-import/receipt.tmp mission-290-import/receipt.json
       - uses: actions/upload-artifact@v4
         with:
           name: mission-290-verified-rushes
