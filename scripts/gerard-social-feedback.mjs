@@ -169,6 +169,16 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
     return false;
   });
   const editorialTrials = [...trials.values()].slice(-50);
+  // Comparable outcomes can suggest the next experiment, not certify causality.
+  const comparisons = editorialComparisons(editorialTrials);
+  const lessons = comparisons.flatMap(group => {
+    const variants = group.results.filter(v => v.posts >= 3 && Number.isFinite(v.medianClicksPerThousandReached))
+      .sort((a,b) => b.medianClicksPerThousandReached - a.medianClicksPerThousandReached);
+    if (variants.length < 2 || variants[0].medianClicksPerThousandReached <= variants[1].medianClicksPerThousandReached) return [];
+    return [{seedId:group.seedId, network:group.network, format:group.format,
+      preferredHypothesis:variants[0].hypothesis, comparisonHypothesis:variants[1].hypothesis,
+      results:variants, status:"replicate-and-compare"}];
+  });
   const socialFeedback = {
     status: "observed",
     source: "metricool-connected-analytics",
@@ -189,7 +199,8 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
       observations: updatedObservations,
       pendingExperiments: remaining,
       editorialTrials,
-      editorialComparisons: editorialComparisons(editorialTrials),
+      editorialComparisons: comparisons,
+      editorialLessons: lessons,
       completedExperiments: [...(Array.isArray(old.completedExperiments) ? old.completedExperiments : []), ...completed].slice(-50),
       socialFeedback,
       guidance: {
@@ -199,7 +210,7 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
         performanceRankingEnabled: false,
         metricoolSignalsAvailable: posts.length > 0,
         metricoolLatestSnapshot: snapshot.checkedAt ?? null,
-        nextPublicExperiment: "Create a new differentiated post, then compare verified outcomes on the same network and format.",
+        nextPublicExperiment: lessons.length ? "Replicate a promising measured hypothesis on the same subject, network and format, and compare again." : "Create a new differentiated post, then compare verified outcomes on the same network and format.",
       },
     },
     added: fresh.length, seen: posts.length, changed: true,
