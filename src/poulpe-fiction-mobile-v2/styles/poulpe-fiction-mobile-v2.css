@@ -104,3 +104,28 @@
 .pf-project-row-main small{color:var(--pf-dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-project-row-arrow{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;color:var(--pf-cyan);font-size:25px;font-weight:300}
 .pf-project-row[data-selected=true] .pf-project-row-main b{color:var(--pf-cyan)}
+
+/* Compact cockpit: stable layout, no animated background or frosted layers. */
+.pf-compact{background:#0b1020;color:var(--pf-ink);min-height:100dvh}
+.pf-compact .pf-shell{max-width:760px;margin:auto;background:transparent}
+.pf-compact .pf-topbar,.pf-compact .pf-bottomnav,.pf-compact .pf-library-tabs{background:#10182b;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.pf-compact .pf-card{background:#111b2e;border:1px solid #29364b;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:16px}
+.pf-compact-home{display:grid;gap:12px}
+.pf-compact-home h2{margin:0;color:var(--pf-cream);font-size:16px;font-weight:650;line-height:1.35}
+.pf-compact-home p{margin:8px 0}
+.pf-compact-status .pf-q-eyebrow{margin-bottom:8px}
+.pf-compact-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pf-compact-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pf-compact-metrics>div{background:#111b2e;border:1px solid #29364b;border-radius:14px;padding:12px;min-width:0}
+.pf-compact-metrics strong{display:block;color:var(--pf-cream);font-size:24px;font-variant-numeric:tabular-nums}
+.pf-compact-metrics span{display:block;font-size:11px;color:var(--pf-dim);margin-top:3px}
+.pf-compact-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pf-compact-heading .pf-btn{font-size:12px;padding:7px 10px;min-height:36px;flex-shrink:0}
+.pf-compact-row{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid #29364b;overflow-wrap:anywhere}
+.pf-compact-row strong{font-size:13px;font-weight:600;color:var(--pf-cream)}
+.pf-compact-row small{font-size:11px;color:var(--pf-dim)}
+.pf-compact-project{flex-direction:row;align-items:center;justify-content:space-between}
+.pf-compact-project small{flex-shrink:0}
+.pf-compact .pf-tab{min-height:48px}
+.pf-compact .pf-tab-icon{animation:none}
+.pf-compact .pf-harvest-library article{content-visibility:auto;contain-intrinsic-size:auto 100px}
