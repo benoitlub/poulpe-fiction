@@ -9,7 +9,7 @@ jobs:
   learning:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     concurrency:
       group: gerard-learning
       cancel-in-progress: false
@@ -73,6 +73,28 @@ jobs:
           node scripts/gerard-learning-cycle.mjs
           node scripts/gerard-social-feedback.mjs
           node scripts/gerard-publication-diagnostics-run.mjs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/models/qwen.gguf
+          key: qwen3-4b-q4km-bc640142-v1
+
+      - name: Digest private compost with local Qwen
+        continue-on-error: true
+        working-directory: poulpe-fiction
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/models"
+          if [ ! -f "$RUNNER_TEMP/models/qwen.gguf" ]; then
+            curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf' -o "$RUNNER_TEMP/models/qwen.gguf"
+          fi
+          echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $RUNNER_TEMP/models/qwen.gguf" | sha256sum -c -
+          pip install llama-cpp-python==0.3.16 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+          python scripts/gerard-compost-review.py "$RUNNER_TEMP/models/qwen.gguf"
 
       - name: Retain confirmed outcomes in Notion
         continue-on-error: true
