@@ -88,6 +88,10 @@ process.stdout.write(status);
     selections: calls.filter(url => url.pathname === "/api/social/bridge/next"),
     calls,
     finalPackage: recovery ? JSON.parse(readFileSync(join(root, "garden", "next-social-publication.json"), "utf8")) : null,
+    recoveryMemory: recovery ? (() => {
+      try { return JSON.parse(readFileSync(join(root, "garden", "gerard-publication-recovery.json"), "utf8")); }
+      catch (error) { if (error.code === "ENOENT") return {}; throw error; }
+    })() : {},
     confirmedHistory: recovery ? (()=>{try{return JSON.parse(readFileSync(join(root,"garden","gerard-buffer-confirmed-history.json"),"utf8"));}catch{return []}})() : [],
     candidate: JSON.parse(readFileSync(join(root, "gerard-social-next.json"), "utf8")),
   };
@@ -231,4 +235,9 @@ test("delivery submits the same harvest's revised copy for a Publisher recheck",
   assert.deepEqual(result.finalPackage.editorialRecovery, {status:"accepted",code:"CAPTION_MARKUP"});
   assert.equal(result.finalPackage.bufferPreflight.status, "ready-for-controlled-test");
   assert.equal(result.finalPackage.delivery.publishingEnabled, false);
+
+  const resumed = runSelection(t, {"gerard-publication-recovery.json":result.recoveryMemory}, false, "corrected");
+  assert.equal(resumed.finalPackage.copy.text, result.finalPackage.copy.text);
+  const routes = candidate => candidate.calls.filter(url => url.pathname === "/api/social/editorial/route");
+  assert.equal(routes(resumed).length, routes(result).length - 1);
 });

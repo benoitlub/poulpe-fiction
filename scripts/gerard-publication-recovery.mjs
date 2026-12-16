@@ -19,7 +19,9 @@ export function recoveryConditions(source, revision) {
 
 export function recoveryDecision(memory, source, revision) {
   const prior = memory[recoveryConditions(source, revision)];
-  return prior?.status === 'suspended' ? 'alternative' : 'evaluate';
+  if (prior?.status === 'suspended') return 'alternative';
+  if (prior?.status === 'resolved' && prior.correctedText) return 'revalidate-correction';
+  return 'evaluate';
 }
 
 export function recordRecovery(memory, source, candidate, revision) {
@@ -32,6 +34,7 @@ export function recordRecovery(memory, source, candidate, revision) {
       (candidate.transport?.provider === 'buffer' && candidate.bufferPreflight?.status === 'ready-for-controlled-test'))) {
     return memory[conditions] = { status: 'resolved', method: 'publisher-caption-revision',
       signature: fingerprint([source.harvestId, review.code]), proof: 'publisher-editorial-recheck',
+      correctedText: candidate.copy.text, code: review.code,
       publicationConfirmed: false, commercialResult: null };
   }
   if (!editorialReasons.has(candidate.reason)) return null;
@@ -59,7 +62,10 @@ async function main() {
       .map(file => readFile(file, 'utf8')),
   ));
   if (action === 'check') {
-    console.log(recoveryDecision(memory, source, revision));
+    const action = recoveryDecision(memory, source, revision);
+    const prior = memory[recoveryConditions(source, revision)];
+    console.log(JSON.stringify({ action, ...(action === 'revalidate-correction'
+      ? { correctedText: prior.correctedText, code: prior.code } : {}) }));
     return;
   }
   if (action !== 'record') throw Error('invalid-publication-recovery-action');
@@ -71,7 +77,8 @@ async function main() {
   const recent = Object.fromEntries(Object.entries(memory).slice(-200));
   await writeFile(path + '.pending', JSON.stringify(recent, null, 2) + '\n', { mode: 0o600 });
   await rename(path + '.pending', path);
-  console.log(JSON.stringify({ event: 'gerard.editorial-recovery', ...result }));
+  const { correctedText, ...evidence } = result;
+  console.log(JSON.stringify({ event: 'gerard.editorial-recovery', ...evidence }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

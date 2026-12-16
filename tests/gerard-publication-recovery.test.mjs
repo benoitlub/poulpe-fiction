@@ -17,6 +17,7 @@ test('a corrected candidate requires editorial and readiness evidence and earns 
   assert.equal(recordRecovery(memory, source, {...revised, bufferPreflight:{status:'blocked'}}, 'v1'), null);
   const proof = recordRecovery(memory, source, revised, 'v1');
   assert.equal(proof.method, 'publisher-caption-revision');
+  assert.equal(recoveryDecision(memory, source, 'v1'), 'revalidate-correction');
   assert.equal(proof.proof, 'publisher-editorial-recheck');
   assert.equal(proof.commercialResult, null);
   assert.equal(proof.publicationConfirmed, false);

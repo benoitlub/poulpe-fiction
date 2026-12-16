@@ -167,9 +167,10 @@ if [ "$prefer_metricool" = "true" ] && [ "$HTTP_STATUS" = "200" ] && [ "$(jq -r 
   done
 fi
 if [ "$HTTP_STATUS" = "200" ]; then
+  RECOVERY_DECISION='{"action":"evaluate"}'
   if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
     RECOVERY_DECISION="$(node scripts/gerard-publication-recovery.mjs check /tmp/gerard-social-next.json)"
-    if [ "$RECOVERY_DECISION" = "alternative" ]; then
+    if jq -e '.action == "alternative"' <<< "$RECOVERY_DECISION" >/dev/null; then
       jq '.status="blocked" | .reason="editorial-recovery-suspended" | .action="do-not-schedule"'         /tmp/gerard-social-next.json > garden/next-social-publication.json
       return
     fi
@@ -243,12 +244,29 @@ if [ "$HTTP_STATUS" = "200" ]; then
   if [ "$(jq -r '.status' garden/next-social-publication.json)" = "blocked" ]; then
     echo "Duplicate package blocked: skipping editorial route."
   else
-  ROUTE_PAYLOAD="$(jq -c '{seedId, title, text: (.copy.text // "")}' garden/next-social-publication.json)"
+  ROUTE_PAYLOAD="$(jq -c --argjson decision "$RECOVERY_DECISION" '
+    {seedId, title, text: ($decision.correctedText // .copy.text // "")}
+  ' garden/next-social-publication.json)"
   ROUTE_HTTP="$(curl --silent --show-error --max-time 20 --output /tmp/gerard-editorial-route.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/editorial/route" -H 'Content-Type: application/json' --data "$ROUTE_PAYLOAD")" || ROUTE_HTTP="000"
   if [ "$ROUTE_HTTP" = "200" ] && jq -e '.contract == "publisher-editorial-routing-v1" and .destination.preferredProvider != null' /tmp/gerard-editorial-route.json >/dev/null 2>&1; then
     ORIGINAL_ROUTE=/tmp/gerard-editorial-route.json
     REVISION_DEFERRED=false
-    if jq -e '.editorialReview.status == "rejected" and (.editorialReview.proposedText | type == "string" and length > 0)' "$ORIGINAL_ROUTE" >/dev/null; then
+    if jq -e '.action == "revalidate-correction"' <<< "$RECOVERY_DECISION" >/dev/null; then
+      if jq -e '.publishingEnabled == false and .editorialReview.status == "accepted"' "$ORIGINAL_ROUTE" >/dev/null; then
+        jq --argjson decision "$RECOVERY_DECISION" '
+          .copy.text = $decision.correctedText
+          | .editorialRecovery = {status:"accepted",code:$decision.code}
+          | if .approval.status == "approved" then .approval = {status:"pending"}
+            | .authorizationPolicy.externalAction = "requires-human-approval"
+            else . end
+        ' garden/next-social-publication.json > /tmp/gerard-revised-package.json
+        mv /tmp/gerard-revised-package.json garden/next-social-publication.json
+      elif ! jq -e '.editorialReview.status == "rejected"' "$ORIGINAL_ROUTE" >/dev/null; then
+        jq '.editorialReview = {status:"rejected",code:"RECHECK_UNAVAILABLE"}' "$ORIGINAL_ROUTE" > /tmp/gerard-revised-route.json
+        mv /tmp/gerard-revised-route.json "$ORIGINAL_ROUTE"
+        REVISION_DEFERRED=true
+      fi
+    elif jq -e '.editorialReview.status == "rejected" and (.editorialReview.proposedText | type == "string" and length > 0)' "$ORIGINAL_ROUTE" >/dev/null; then
       REVISED_PAYLOAD="$(jq -c --slurpfile route "$ORIGINAL_ROUTE" '.text = $route[0].editorialReview.proposedText' <<< "$ROUTE_PAYLOAD")"
       REVISED_HTTP="$(curl --silent --show-error --max-time 20 --output /tmp/gerard-revised-route.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/editorial/route" -H 'Content-Type: application/json' --data "$REVISED_PAYLOAD")" || REVISED_HTTP="000"
       if [ "$REVISED_HTTP" = "200" ] && jq -e --slurpfile original "$ORIGINAL_ROUTE" '
