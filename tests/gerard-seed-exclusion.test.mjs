@@ -34,7 +34,9 @@ let body;
 let status = '200';
 if (url.origin !== 'https://publisher.invalid') process.exit(2);
 if (url.pathname === '/api/social/bridge/next') {
-  if (process.env.EMPTY_SELECTION === 'true') {
+  if (process.env.RECOVERY === 'soft-fallback' && url.searchParams.get('excludeSeedIds').split(',').includes('gerard-et-gerard')) {
+    body = { status: 'empty', reason:'no-eligible-harvest' }; status = '404';
+  } else if (process.env.EMPTY_SELECTION === 'true') {
     body = { status: 'empty' }; status = '404';
   } else if (process.env.RECOVERY) {
     const excluded = url.searchParams.get('excludeHarvestIds').split(',');
@@ -240,4 +242,17 @@ test("delivery submits the same harvest's revised copy for a Publisher recheck",
   assert.equal(resumed.finalPackage.copy.text, result.finalPackage.copy.text);
   const routes = candidate => candidate.calls.filter(url => url.pathname === "/api/social/editorial/route");
   assert.equal(routes(resumed).length, routes(result).length - 1);
+});
+
+test("an empty preferred selection relaxes variety while retaining review and confirmed exclusions", t => {
+  const result = runSelection(t, {
+    "gerard-learning.json": {guidance:{chosenExperiment:"explore",seedId:"gerard-et-gerard"}},
+    "gerard-buffer-confirmed-history.json": [{harvestId:"published",postId:"p",status:"confirmed-published"}],
+  }, false, "soft-fallback");
+  const [first, second] = result.selections;
+  assert.ok(first.searchParams.get("excludeSeedIds").split(",").includes("gerard-et-gerard"));
+  assert.ok(!second.searchParams.get("excludeSeedIds").split(",").includes("gerard-et-gerard"));
+  assert.ok(second.searchParams.get("excludeSeedIds").split(",").includes("420-dice"));
+  assert.ok(second.searchParams.get("excludeHarvestIds").split(",").includes("published"));
+  assert.equal(second.searchParams.get("existingMediaOnly"),"true");
 });
