@@ -114,6 +114,11 @@ if [ -f garden/gerard-learning.json ]; then
     echo "Applying previous experiment: explore beyond $PREVIOUS_SEED"
   fi
 fi
+# Variety is a preference. Keep transport and owner exclusions independently.
+VARIETY_IDS="$EXCLUDED_IDS"
+VARIETY_SEEDS="$EXCLUDED_SEED_IDS"
+EXCLUDED_IDS=""
+EXCLUDED_SEED_IDS=""
 # This is delivery evidence, not selection history or an uncertain mail receipt.
 if [ -f garden/gerard-buffer-confirmed-history.json ]; then
   CONFIRMED_IDS="$(jq -r '[.[]? | select((.status == "confirmed-scheduled" or .status == "confirmed-published") and (.postId | type == "string" and length > 0)) | .harvestId | select(type == "string" and length > 0)] | unique | join(",")' garden/gerard-buffer-confirmed-history.json)"
@@ -129,6 +134,10 @@ if [ -f scripts/gerard-publication-rotation.mjs ]; then
   ROTATION_SEEDS="$(node scripts/gerard-publication-rotation.mjs exclusions)"
   EXCLUDED_SEED_IDS="$EXCLUDED_SEED_IDS,$ROTATION_SEEDS"
 fi
+HARD_EXCLUDED_IDS="$EXCLUDED_IDS"
+HARD_EXCLUDED_SEEDS="$EXCLUDED_SEED_IDS"
+EXCLUDED_IDS="$EXCLUDED_IDS,$VARIETY_IDS"
+EXCLUDED_SEED_IDS="$EXCLUDED_SEED_IDS,$VARIETY_SEEDS"
 # Keep the same exclusions on the initial and alternative requests,
 # without empty entries or duplicates from combined observations.
 EXCLUDED_SEED_IDS="$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr 'split(",") | map(select(length > 0)) | unique | join(",")')"
@@ -140,6 +149,16 @@ local prefer_metricool="$1"
 # Never force books through Metricool or bypass account routing.
 BRIDGE_URL="$PUBLISHER_URL/api/social/bridge/next?existingMediaOnly=true&excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$EXCLUDED_IDS" | jq -sRr @uri)"
 HTTP_STATUS="$(curl --silent --show-error --output /tmp/gerard-social-next.json --write-out '%{http_code}' --max-time 25 "$BRIDGE_URL")" || HTTP_STATUS="000"
+# On a genuine empty response, retry ranking once with the same safety gates.
+if [ "$prefer_metricool" = "true" ] && [ "$HTTP_STATUS" = "404" ] &&
+   [ -n "${VARIETY_SEEDS//,/}${VARIETY_IDS//,/}" ] &&
+   jq -e '.status == "empty"' /tmp/gerard-social-next.json >/dev/null; then
+  echo "Je garde les sujets moins récents en priorité. Publisher, peux-tu chercher un nouvel angle parmi les autres récoltes admissibles ?"
+  EXCLUDED_IDS="$(printf '%s' "$HARD_EXCLUDED_IDS" | jq -sRr 'split(",") | map(select(length > 0)) | unique | join(",")')"
+  EXCLUDED_SEED_IDS="$(printf '%s' "$HARD_EXCLUDED_SEEDS" | jq -sRr 'split(",") | map(select(length > 0)) | unique | join(",")')"
+  BRIDGE_URL="$PUBLISHER_URL/api/social/bridge/next?existingMediaOnly=true&excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$EXCLUDED_IDS" | jq -sRr @uri)"
+  HTTP_STATUS="$(curl --silent --show-error --output /tmp/gerard-social-next.json --write-out '%{http_code}' --max-time 25 "$BRIDGE_URL")" || HTTP_STATUS="000"
+fi
 # Walk a bounded list of existing candidates. One Buffer-only book
 # must not monopolize the Metricool delivery lane.
 if [ "$prefer_metricool" = "true" ] && [ "$HTTP_STATUS" = "200" ] && [ "$(jq -r '.status // ""' /tmp/gerard-social-next.json)" = "ready" ]; then
@@ -368,7 +387,17 @@ if [ "$HTTP_STATUS" = "200" ]; then
   fi
 elif [ "$HTTP_STATUS" = "404" ]; then
   echo "No eligible social harvest yet; publication remains safely skipped."
-  jq -n --arg checkedAt "$(date -u +%FT%TZ)" '{preparedAt:$checkedAt,status:"empty",action:"do-not-schedule"}' > garden/next-social-publication.json
+  jq --arg checkedAt "$(date -u +%FT%TZ)" '{
+    preparedAt:$checkedAt,status:"empty",action:"do-not-schedule",
+    publisherFeedback: {
+      reason:(.reason // "no-eligible-harvest"),
+      blockedBooks: ([.blockedBooks[]? | {seedId,issues}] | .[:20]),
+      nextStep: (if ([.blockedBooks[]?] | length) > 0
+        then "Merci de regarder les éléments du catalogue à compléter pour ces livres."
+        else "Je peux revoir une nouvelle récolte avec une légende et un média existant." end)
+    }
+  }' /tmp/gerard-social-next.json > garden/next-social-publication.json
+  jq -c '{event:"gerard.publisher-selection-feedback",feedback:.publisherFeedback}' garden/next-social-publication.json
 else
   echo "Publisher social bridge failed with HTTP $HTTP_STATUS; publication remains safely skipped."
   cat /tmp/gerard-social-next.json || true
