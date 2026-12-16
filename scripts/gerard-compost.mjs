@@ -128,6 +128,22 @@ export function compostHarvests(harvests, { now = new Date().toISOString() } = {
   return { harvests: updated, report };
 }
 
+// Read historical compost as hypotheses, never as verified facts or deliverables.
+export function compostLessons(harvests, seed, limit = 5) {
+  if (!Array.isArray(harvests) || !seed?.parcelId || !seed?.seedId) return [];
+  const seen = new Set();
+  return harvests.filter(h => h?.state === "composted" && h.parcelId === seed.parcelId &&
+    h.seedId === seed.seedId && !isSimulatedHarvest(h) && !isCrossParcelYaebaliHarvest(h) &&
+    !isOffDomainYaebaliHarvest(h) && h.compost?.reason === "exact-content-duplicate")
+    .slice().reverse().flatMap(h => {
+      const excerpt = String(h.content || "").trim().slice(0, 1200);
+      if (!excerpt || seen.has(normalizedContent(excerpt))) return [];
+      seen.add(normalizedContent(excerpt));
+      return [{harvestId:h.harvestId ?? null, reason:h.compost.reason, excerpt,
+        status:"unverified-idea-to-evaluate"}];
+    }).slice(0, limit);
+}
+
 async function main() {
   const data = JSON.parse(await readFile(HARVESTS_PATH, "utf8"));
   const { harvests, report } = compostHarvests(data.harvests);
