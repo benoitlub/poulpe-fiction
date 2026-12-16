@@ -28,6 +28,7 @@ import { createMailDrafts, mergeMailDrafts } from "./gerard-mail-outbox.mjs";
 import { boundedKnowledgeContext } from "./gerard-context-budget.mjs";
 import { preparePublisherTools, toolPreparationContext } from "./gerard-tool-preparation.mjs";
 import { summarizeCycleResult, summarizeStateResult } from "./gerard-state-summary.mjs";
+import { discoverEditorialSeeds } from "./gerard-editorial-seeds.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const STATE_PATH = new URL(process.env.GERARD_TENTACLE === "studio"
@@ -137,7 +138,10 @@ async function loadSeeds() {
     return [JSON.parse(await readFile(new URL("../examples/studio/420-dice.seed.json", import.meta.url), "utf8"))];
   }
   const parsed = JSON.parse(await readFile(SEEDS_PATH, "utf8"));
-  const seeds = Array.isArray(parsed?.seeds) ? parsed.seeds : [];
+  const configuredSeeds = Array.isArray(parsed?.seeds) ? parsed.seeds : [];
+  const seeds = process.env.GERARD_TENTACLE === "production" && !JOB_SEARCH_ONLY
+    ? await discoverEditorialSeeds(configuredSeeds, PUBLISHER_URL) : configuredSeeds;
+  console.log(JSON.stringify({event:"gerard.editorial-catalogue",configured:configuredSeeds.length,discovered:seeds.length-configuredSeeds.length}));
   return seeds.filter(seed => {
     if (process.env.GERARD_STUDIO_PREVIEW_SEED === prohibitedGameplaySeedId) {
       return process.env.GERARD_TENTACLE === "studio" && seed?.seedId === prohibitedGameplaySeedId;
