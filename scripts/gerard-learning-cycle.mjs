@@ -129,6 +129,28 @@ export function sharedIncidentProgress(lanes) {
   return { sources, autonomousResolutions:null, humanInterventions:null, commercialResults:null };
 }
 
+export function summarizeEditorialRecovery(memory, decisions) {
+  const versions = Object.entries(memory ?? {}).flatMap(([key, entry]) =>
+    /^[a-f0-9]{64}$/.test(key) && /^[a-f0-9]{64}$/.test(entry?.signature ?? '') &&
+    (entry.status === 'suspended' ||
+      (entry.status === 'resolved' && entry.proof === 'publisher-editorial-recheck'))
+      ? [entry] : []);
+  const suspended = versions.filter(entry => entry.status === 'suspended');
+  const counts = new Map();
+  for (const { signature } of suspended) counts.set(signature, (counts.get(signature) ?? 0) + 1);
+  const history = (Array.isArray(decisions) ? decisions : []).slice(-30);
+  const projects = new Set(history.filter(entry => entry?.harvestId && entry?.seedId)
+    .map(entry => canonicalBook(entry.seedId)?.id ?? entry.seedId));
+  return {
+    status: versions.length ? 'observed' : 'no-recovery-evidence',
+    correctionsVerified: versions.filter(entry => entry.status === 'resolved').length,
+    suspendedVersions: suspended.length,
+    recurrentRejectionSignatures: [...counts.values()].filter(count => count > 1).length,
+    recentSelectedProjects: projects.size,
+    decisionWindow: history.length,
+  };
+}
+
 export function summarizeMailRecovery(history) {
   if (!Array.isArray(history?.entries)) return {status:'not-observed',verifiedImports:null,recoveredImports:null};
   const verified = new Map();
@@ -175,6 +197,10 @@ async function main() {
     studio: await read('gerard-studio-state.json'),
   });
   result.sharedIncidentProgress.mailRecovery = summarizeMailRecovery(await read('gerard-mail-recovery-evidence.json'));
+  result.sharedIncidentProgress.editorialRecovery = summarizeEditorialRecovery(
+    await read('gerard-publication-recovery.json'), await read('gerard-decision-history.json', []));
+  console.log(JSON.stringify({ event: 'gerard.editorial-learning-progress',
+    ...result.sharedIncidentProgress.editorialRecovery }));
   const publication=await read('next-social-publication.json');
   const book=canonicalBook(publication.seedId);
   if(book) {

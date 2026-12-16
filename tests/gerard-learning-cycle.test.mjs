@@ -57,3 +57,22 @@ test('an authorization block is recorded as a block, never as a poor audience re
   assert.equal(result.pendingExperiments.length,0);
   assert.equal(result.guidance.performanceRankingEnabled,false);
 });
+
+test('editorial learning counts persisted evidence and project diversity without exposing copy', async () => {
+  const { summarizeEditorialRecovery } = await import('../scripts/gerard-learning-cycle.mjs');
+  const signature = 'a'.repeat(64);
+  const evidence = {
+    ['1'.repeat(64)]: { status: 'suspended', signature },
+    ['2'.repeat(64)]: { status: 'suspended', signature },
+    ['3'.repeat(64)]: { status: 'resolved', signature, proof: 'publisher-editorial-recheck', correctedText: 'private' },
+    ['4'.repeat(64)]: { status: 'resolved', signature },
+  };
+  assert.deepEqual(summarizeEditorialRecovery(evidence, [
+    {harvestId:'a', seedId:'terra'}, {harvestId:'b', seedId:'terra'},
+    {harvestId:'c', seedId:'another-project'}, {},
+  ]), {
+    status:'observed', correctionsVerified:1, suspendedVersions:2,
+    recurrentRejectionSignatures:1, recentSelectedProjects:2, decisionWindow:4,
+  });
+  assert.equal(summarizeEditorialRecovery({publicProjection:true}, []).status, 'no-recovery-evidence');
+});
