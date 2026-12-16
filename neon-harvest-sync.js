@@ -29,7 +29,8 @@
     return "";
   }
 
-  async function sync() {
+  let inFlight = null;
+  async function syncOnce() {
     const payload = await global.PublisherClient?.get?.("/api/tentacles/iterations?limit=200");
     const iterations = Array.isArray(payload?.iterations) ? payload.iterations : [];
     if (!iterations.length) return;
@@ -99,6 +100,12 @@
     }
   }
 
+  function sync() {
+    if (inFlight) return inFlight;
+    inFlight = syncOnce().finally(() => { inFlight = null; });
+    return inFlight;
+  }
+
   async function pushGardenArchive() {
     const harvests = global.GardenStore?.snapshot?.()?.harvests;
     if (!Array.isArray(harvests) || !harvests.length) return false;
@@ -107,7 +114,12 @@
 
   global.NeonHarvestSync = { sync, pushGardenArchive };
 
-  void pushGardenArchive();
-  void sync();
-  global.setInterval(() => void sync(), SYNC_INTERVAL_MS);
+  // Paint the cockpit before starting network and storage-heavy work.
+  const refresh = () => { if (!global.document?.hidden) void sync().catch(() => {}); };
+  const start = () => {
+    global.setTimeout(() => { void pushGardenArchive().catch(() => {}); refresh(); }, 1200);
+    global.setInterval(refresh, SYNC_INTERVAL_MS);
+  };
+  if (global.document?.readyState === "complete") start();
+  else global.addEventListener("load", start, { once: true });
 })(globalThis);
