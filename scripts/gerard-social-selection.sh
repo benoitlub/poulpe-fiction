@@ -138,7 +138,7 @@ local prefer_metricool="$1"
 # If the top candidate is a book held for Buffer, inspect alternatives
 # instead of letting that single item monopolize every scheduled cycle.
 # Never force books through Metricool or bypass account routing.
-BRIDGE_URL="$PUBLISHER_URL/api/social/bridge/next?excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$EXCLUDED_IDS" | jq -sRr @uri)"
+BRIDGE_URL="$PUBLISHER_URL/api/social/bridge/next?existingMediaOnly=true&excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$EXCLUDED_IDS" | jq -sRr @uri)"
 HTTP_STATUS="$(curl --silent --show-error --output /tmp/gerard-social-next.json --write-out '%{http_code}' --max-time 25 "$BRIDGE_URL")" || HTTP_STATUS="000"
 # Walk a bounded list of existing candidates. One Buffer-only book
 # must not monopolize the Metricool delivery lane.
@@ -157,7 +157,7 @@ if [ "$prefer_metricool" = "true" ] && [ "$HTTP_STATUS" = "200" ] && [ "$(jq -r 
     fi
     echo "Candidate $ATTEMPT routes to $PROVIDER; exploring another existing harvest."
     SEARCH_EXCLUDED_IDS="$(printf '%s,%s' "$SEARCH_EXCLUDED_IDS" "$CANDIDATE_ID" | sed 's/^,//;s/,$//')"
-    ALT_URL="$PUBLISHER_URL/api/social/bridge/next?excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$SEARCH_EXCLUDED_IDS" | jq -sRr @uri)"
+    ALT_URL="$PUBLISHER_URL/api/social/bridge/next?existingMediaOnly=true&excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$SEARCH_EXCLUDED_IDS" | jq -sRr @uri)"
     ALT_STATUS="$(curl --silent --show-error --output /tmp/gerard-social-alternative.json --write-out '%{http_code}' --max-time 25 "$ALT_URL")" || ALT_STATUS="000"
     if [ "$ALT_STATUS" != "200" ] || [ "$(jq -r '.status // ""' /tmp/gerard-social-alternative.json)" != "ready" ]; then
       echo "No further eligible existing candidate; retain original Buffer-safe behavior."
@@ -167,11 +167,19 @@ if [ "$prefer_metricool" = "true" ] && [ "$HTTP_STATUS" = "200" ] && [ "$(jq -r 
   done
 fi
 if [ "$HTTP_STATUS" = "200" ]; then
+  RECOVERY_DECISION='{"action":"evaluate"}'
+  if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
+    RECOVERY_DECISION="$(node scripts/gerard-publication-recovery.mjs check /tmp/gerard-social-next.json)"
+    if jq -e '.action == "alternative"' <<< "$RECOVERY_DECISION" >/dev/null; then
+      jq '.status="blocked" | .reason="editorial-recovery-suspended" | .action="do-not-schedule"'         /tmp/gerard-social-next.json > garden/next-social-publication.json
+      return
+    fi
+  fi
   STATUS="$(jq -r '.status // "unknown"' /tmp/gerard-social-next.json)"
   if [ "$STATUS" != "ready" ]; then
     echo "Bridge returned HTTP 200 but is not ready: $STATUS"
     cat /tmp/gerard-social-next.json
-    jq -n --arg checkedAt "$(date -u +%FT%TZ)" --arg status "$STATUS" '{preparedAt:$checkedAt,status:"blocked",reason:$status,action:"do-not-schedule"}' > garden/next-social-publication.json
+    jq --arg status "$STATUS" '{preparedAt:(now | todateiso8601),harvestId,seedId,title,status:"blocked",reason:(.reason // $status),action:"do-not-schedule"}' /tmp/gerard-social-next.json > garden/next-social-publication.json
   else
   jq '{
     preparedAt: (now | todateiso8601),
@@ -188,6 +196,9 @@ if [ "$HTTP_STATUS" = "200" ]; then
     networkRules,
     metricool,
     guardrails,
+    humanVeto,
+    approval,
+    authorizationPolicy,
     provenance
   }' /tmp/gerard-social-next.json > garden/next-social-publication.json
   # Attach advisory creative mix to new packages only; never modify previously queued posts.
@@ -233,12 +244,55 @@ if [ "$HTTP_STATUS" = "200" ]; then
   if [ "$(jq -r '.status' garden/next-social-publication.json)" = "blocked" ]; then
     echo "Duplicate package blocked: skipping editorial route."
   else
-  ROUTE_PAYLOAD="$(jq -c '{seedId, title, text: (.copy.text // "")}' garden/next-social-publication.json)"
-  ROUTE_HTTP="$(curl --silent --show-error --output /tmp/gerard-editorial-route.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/editorial/route" -H 'Content-Type: application/json' --data "$ROUTE_PAYLOAD")"
+  ROUTE_PAYLOAD="$(jq -c --argjson decision "$RECOVERY_DECISION" '
+    {seedId, title, text: ($decision.correctedText // .copy.text // "")}
+  ' garden/next-social-publication.json)"
+  ROUTE_HTTP="$(curl --silent --show-error --max-time 20 --output /tmp/gerard-editorial-route.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/editorial/route" -H 'Content-Type: application/json' --data "$ROUTE_PAYLOAD")" || ROUTE_HTTP="000"
   if [ "$ROUTE_HTTP" = "200" ] && jq -e '.contract == "publisher-editorial-routing-v1" and .destination.preferredProvider != null' /tmp/gerard-editorial-route.json >/dev/null 2>&1; then
-    jq --slurpfile route /tmp/gerard-editorial-route.json '
+    ORIGINAL_ROUTE=/tmp/gerard-editorial-route.json
+    REVISION_DEFERRED=false
+    if jq -e '.action == "revalidate-correction"' <<< "$RECOVERY_DECISION" >/dev/null; then
+      if jq -e '.publishingEnabled == false and .editorialReview.status == "accepted"' "$ORIGINAL_ROUTE" >/dev/null; then
+        jq --argjson decision "$RECOVERY_DECISION" '
+          .copy.text = $decision.correctedText
+          | .editorialRecovery = {status:"accepted",code:$decision.code}
+          | if .approval.status == "approved" then .approval = {status:"pending"}
+            | .authorizationPolicy.externalAction = "requires-human-approval"
+            else . end
+        ' garden/next-social-publication.json > /tmp/gerard-revised-package.json
+        mv /tmp/gerard-revised-package.json garden/next-social-publication.json
+      elif ! jq -e '.editorialReview.status == "rejected"' "$ORIGINAL_ROUTE" >/dev/null; then
+        jq '.editorialReview = {status:"rejected",code:"RECHECK_UNAVAILABLE"}' "$ORIGINAL_ROUTE" > /tmp/gerard-revised-route.json
+        mv /tmp/gerard-revised-route.json "$ORIGINAL_ROUTE"
+        REVISION_DEFERRED=true
+      fi
+    elif jq -e '.editorialReview.status == "rejected" and (.editorialReview.proposedText | type == "string" and length > 0)' "$ORIGINAL_ROUTE" >/dev/null; then
+      REVISED_PAYLOAD="$(jq -c --slurpfile route "$ORIGINAL_ROUTE" '.text = $route[0].editorialReview.proposedText' <<< "$ROUTE_PAYLOAD")"
+      REVISED_HTTP="$(curl --silent --show-error --max-time 20 --output /tmp/gerard-revised-route.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/editorial/route" -H 'Content-Type: application/json' --data "$REVISED_PAYLOAD")" || REVISED_HTTP="000"
+      if [ "$REVISED_HTTP" = "200" ] && jq -e --slurpfile original "$ORIGINAL_ROUTE" '
+         .contract == $original[0].contract and .topic == $original[0].topic
+         and .destination == $original[0].destination and .publishingEnabled == false
+         and .editorialReview.status == "accepted"
+      ' /tmp/gerard-revised-route.json >/dev/null; then
+        jq --slurpfile route "$ORIGINAL_ROUTE" '
+          .copy.text = $route[0].editorialReview.proposedText
+          | .editorialRecovery = {status:"accepted",code:$route[0].editorialReview.code}
+          | if .approval.status == "approved" then .approval = {status:"pending"}
+            | .authorizationPolicy.externalAction = "requires-human-approval"
+            else . end
+        ' garden/next-social-publication.json > /tmp/gerard-revised-package.json
+        mv /tmp/gerard-revised-package.json garden/next-social-publication.json
+        cp /tmp/gerard-revised-route.json "$ORIGINAL_ROUTE"
+      elif [ "$REVISED_HTTP" != "200" ]; then
+        REVISION_DEFERRED=true
+      fi
+    fi
+    jq --slurpfile route /tmp/gerard-editorial-route.json --argjson deferred "$REVISION_DEFERRED" '
       . + {editorialRoute: $route[0], delivery: {status:"not-attempted", publishingEnabled:false}}
-      | if $route[0].destination.preferredProvider == "buffer" then
+      | if $route[0].editorialReview.status == "rejected" then
+          . + {status:"blocked",reason:(if $deferred then "publisher-editorial-recheck-unavailable" else "publisher-editorial-rejection" end),action:"do-not-schedule",
+            editorialRecovery:{status:"rejected",code:$route[0].editorialReview.code}}
+        elif $route[0].destination.preferredProvider == "buffer" then
           del(.metricool)
           | . + {action:"hold-for-buffer-draft", transport:{provider:"buffer",account:$route[0].destination.preferredAccount,draftOnly:true}}
         elif $route[0].destination.preferredProvider == "metricool" then
@@ -258,7 +312,7 @@ if [ "$HTTP_STATUS" = "200" ]; then
   # Gerard hands the selected book package to Buffer. Publisher already
   # resolves verified book destinations and official artwork; do not
   # append another Amazon link or reject unrelated books by seed name.
-  if [ "$(jq -r '.editorialRoute.topic // ""' garden/next-social-publication.json)" = "book" ]; then
+  if jq -e '.status == "ready" and .editorialRoute.topic == "book"' garden/next-social-publication.json >/dev/null; then
     # Always return exactly one JSON document. A failed jq capture()
     # previously emitted zero bytes while exiting 0; this erased
     # Gerard's package and prevented both delivery and learning.
@@ -275,11 +329,16 @@ if [ "$HTTP_STATUS" = "200" ]; then
   # Buffer readiness check uses Gerard's own copy; no external draft or publication.
   if [ "$(jq -r '.status // ""' garden/next-social-publication.json)" = "ready" ] && [ "$(jq -r '.transport.provider // ""' garden/next-social-publication.json)" = "buffer" ]; then
     PREFLIGHT_BODY="$(jq -c '{seedId,title,text:(.copy.text // "")}' garden/next-social-publication.json)"
-    PREFLIGHT_HTTP="$(curl --silent --show-error --output /tmp/gerard-buffer-preflight.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/transports/buffer/book-preflight" -H 'Content-Type: application/json' --data "$PREFLIGHT_BODY")"
+    : > /tmp/gerard-buffer-preflight.json
+    PREFLIGHT_HTTP="$(curl --silent --show-error --max-time 20 --output /tmp/gerard-buffer-preflight.json --write-out '%{http_code}' -X POST "$PUBLISHER_URL/api/social/transports/buffer/book-preflight" -H 'Content-Type: application/json' --data "$PREFLIGHT_BODY")" || PREFLIGHT_HTTP="000"
     if [ "$PREFLIGHT_HTTP" = "200" ] && jq -e '.status == "ready-for-controlled-test"' /tmp/gerard-buffer-preflight.json >/dev/null 2>&1; then
       jq --slurpfile check /tmp/gerard-buffer-preflight.json '. + {bufferPreflight:$check[0],action:"hold-for-buffer-draft"}' garden/next-social-publication.json > /tmp/gerard-preflight.json
     else
-      jq --arg http "$PREFLIGHT_HTTP" '. + {bufferPreflight:{status:"blocked",httpStatus:$http},action:"do-not-schedule"}' garden/next-social-publication.json > /tmp/gerard-preflight.json
+      jq --arg http "$PREFLIGHT_HTTP" --rawfile response /tmp/gerard-buffer-preflight.json '
+        ($response | try fromjson catch {}) as $check
+        | . + {bufferPreflight:{status:"blocked",httpStatus:$http,reason:$check.reason,
+          catalogueIssues:$check.catalogueIssues},action:"do-not-schedule"}
+      ' garden/next-social-publication.json > /tmp/gerard-preflight.json
     fi
     mv /tmp/gerard-preflight.json garden/next-social-publication.json
   fi
@@ -292,21 +351,19 @@ if [ "$HTTP_STATUS" = "200" ]; then
       mv /tmp/gerard-editorial-block.json garden/next-social-publication.json
     fi
   fi
-  # A previously used image is not forbidden forever, but an identical
-  # image + caption combination must not be scheduled twice.
-  if [ "$(jq -r '.status // ""' garden/next-social-publication.json)" = "ready" ] && [ -f garden/gerard-decision-history.json ]; then
-    if jq -e --slurpfile candidate garden/next-social-publication.json '
-      ($candidate[0].copy.text // "") as $caption |
-      ($candidate[0].media.url // "") as $image |
-      $caption != "" and $image != "" and
-      any(.[]; (.copyText // "") == $caption and (.mediaUrl // .media.url // "") == $image)
-    ' garden/gerard-decision-history.json >/dev/null; then
-      echo "Editorial preflight: repeated image and caption; holding candidate."
-      jq '.status="blocked" | .reason="editorial-exact-repeat" | .action="do-not-schedule" | .delivery={status:"not-attempted",publishingEnabled:false}' garden/next-social-publication.json > /tmp/gerard-repeat-block.json
-      mv /tmp/gerard-repeat-block.json garden/next-social-publication.json
-    fi
+  if [ -f garden/gerard-buffer-confirmed-history.json ]; then
+    jq --slurpfile confirmed garden/gerard-buffer-confirmed-history.json '
+      . as $c
+      | if $c.status == "ready" and any($confirmed[0][]?;
+          (.status == "confirmed-published" or .status == "confirmed-scheduled")
+          and (.postId | type == "string" and length > 0) and .copyText == $c.copy.text
+          and .mediaUrl != null and .mediaUrl == $c.media.url)
+        then .status="blocked" | .reason="exact-confirmed-delivery" | .action="do-not-schedule"
+        else . end
+    ' garden/next-social-publication.json > /tmp/gerard-confirmed-copy.json
+    mv /tmp/gerard-confirmed-copy.json garden/next-social-publication.json
   fi
-  echo "Social package ready:"
+  echo "Social package evaluated:"
   jq '{status,harvestId,title,score,copy,media,compatibleNetworks}' garden/next-social-publication.json
   fi
 elif [ "$HTTP_STATUS" = "404" ]; then
@@ -325,23 +382,31 @@ REVIEWED_BOOK_READY=false
 if [ "${GERARD_TENTACLE:-}" = "delivery" ] && [ -f scripts/gerard-reviewed-book-fallback.mjs ]; then
   if node scripts/gerard-reviewed-book-fallback.mjs; then REVIEWED_BOOK_READY=true; fi
 fi
-if [ "$REVIEWED_BOOK_READY" != "true" ]; then select_social_package true; fi
-if [ "${GERARD_TENTACLE:-}" = "delivery" ] &&
-   jq -e '.reason == "editorial-prompt-leak" and .transport.provider == "buffer"' garden/next-social-publication.json >/dev/null; then
-  cp garden/next-social-publication.json /tmp/gerard-rejected-buffer-package.json
-  for RETRY in 1 2 3; do
-    REJECTED_ID="$(jq -r '.harvestId // empty' garden/next-social-publication.json)"
-    [ -n "$REJECTED_ID" ] || break
-    case ",$EXCLUDED_IDS," in *,"$REJECTED_ID",*) break ;; esac
-    EXCLUDED_IDS="${EXCLUDED_IDS:+$EXCLUDED_IDS,}$REJECTED_ID"
-    echo "Buffer caption rejected; selecting a different harvest (retry $RETRY)."
-    select_social_package false
-    if jq -e '.status == "ready" and .transport.provider == "buffer" and .action == "hold-for-buffer-draft" and .bufferPreflight.status == "ready-for-controlled-test"' garden/next-social-publication.json >/dev/null; then
-      break
-    fi
-  done
-  if ! jq -e '.status == "ready" and .transport.provider == "buffer" and .action == "hold-for-buffer-draft" and .bufferPreflight.status == "ready-for-controlled-test"' garden/next-social-publication.json >/dev/null; then
-    cp /tmp/gerard-rejected-buffer-package.json garden/next-social-publication.json
+if [ "$REVIEWED_BOOK_READY" != "true" ]; then
+  select_social_package true
+  if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
+    for ATTEMPT in 1 2 3; do
+      if jq -e '.harvestId != null' garden/next-social-publication.json >/dev/null; then
+        node scripts/gerard-publication-recovery.mjs record /tmp/gerard-social-next.json garden/next-social-publication.json
+      fi
+      if jq -e '.status == "ready" and (.transport.provider == "metricool" or
+        (.transport.provider == "buffer" and .action == "hold-for-buffer-draft"
+          and .bufferPreflight.status == "ready-for-controlled-test"))' garden/next-social-publication.json >/dev/null; then
+        break
+      fi
+      [ "$ATTEMPT" -lt 3 ] || break
+      REJECTED_ID="$(jq -r '.harvestId // empty' garden/next-social-publication.json)"
+      [ -n "$REJECTED_ID" ] || break
+      case ",$EXCLUDED_IDS," in *,"$REJECTED_ID",*) break ;; esac
+      EXCLUDED_IDS="${EXCLUDED_IDS:+$EXCLUDED_IDS,}$REJECTED_ID"
+      cp garden/next-social-publication.json /tmp/gerard-rejected-package.json
+      echo "Candidate held after validation; checking another existing harvest."
+      select_social_package false
+      if jq -e '.status == "empty"' garden/next-social-publication.json >/dev/null; then
+        cp /tmp/gerard-rejected-package.json garden/next-social-publication.json
+        break
+      fi
+    done
   fi
 fi
 

@@ -44,7 +44,7 @@ if (url.pathname === '/api/social/bridge/next') {
     } else {
       body = { status: 'ready', harvestId: rejected ? 'book-2' : 'book-1',
         seedId: 'gerard-et-gerard', title: 'Gérard & Gérard',
-        copy: { text: (rejected ? 'Deux Gérard, un seul livre.' : '*[Plan serré, voix off]* Gérard') + ' https://www.amazon.fr/dp/B0H68811RL' },
+        copy: { text: (rejected ? 'Deux Gérard, un seul livre.' : process.env.RECOVERY === 'corrected' ? '**Deux Gérard**, un seul livre.' : '*[Plan serré, voix off]* Gérard') + ' https://www.amazon.fr/dp/B0H68811RL' },
         media: { official: true, url: 'https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/Gerard_et_Gerard_couverture_retouchee.jpg' } };
     }
   } else {
@@ -56,7 +56,12 @@ if (url.pathname === '/api/social/bridge/next') {
   if (process.env.RECOVERY) {
     const routeCallCount = calls.filter(value => value.includes('/api/social/editorial/route')).length;
     if (routeCallCount === 1) status = '503';
-    body = { contract: 'publisher-editorial-routing-v1', topic: 'book', destination: { preferredProvider: 'buffer' } };
+    body = { contract: 'publisher-editorial-routing-v1', topic: 'book', destination: { preferredProvider: 'buffer' }, publishingEnabled: false };
+    if (process.env.RECOVERY === 'corrected') {
+      body.editorialReview = input.text.includes('**')
+        ? {status:'rejected', code:'CAPTION_MARKUP', proposedText:input.text.replaceAll('**','')}
+        : {status:'accepted'};
+    }
   } else body = { destination: { preferredProvider: input.seedId === 'book' ? 'buffer' : 'metricool' } };
 } else if (url.pathname === '/api/social/transports/buffer/book-preflight' && process.env.RECOVERY) {
   body = { status: 'ready-for-controlled-test' };
@@ -68,6 +73,8 @@ process.stdout.write(status);
     mkdirSync(join(root, "scripts"));
     writeFileSync(join(root, "scripts", "gerard-ema-delivery-priority.mjs"), readFileSync(new URL("../scripts/gerard-ema-delivery-priority.mjs", import.meta.url)));
     writeFileSync(join(root,"garden","book-catalog.json"),readFileSync(new URL("../garden/book-catalog.json",import.meta.url)));
+    for (const name of ["gerard-social-selection.sh", "gerard-publication-recovery.mjs", "gerard-publication-diagnostics.mjs"])
+      writeFileSync(join(root, "scripts", name), readFileSync(new URL("../scripts/" + name, import.meta.url)));
     writeFileSync(join(root, "scripts", "gerard-book-quality.jq"), readFileSync(new URL("../scripts/gerard-book-quality.jq", import.meta.url)));
   }
   const script = (recovery ? preparation : selection).replaceAll("/tmp/gerard-", `${root}/gerard-`);
@@ -81,6 +88,10 @@ process.stdout.write(status);
     selections: calls.filter(url => url.pathname === "/api/social/bridge/next"),
     calls,
     finalPackage: recovery ? JSON.parse(readFileSync(join(root, "garden", "next-social-publication.json"), "utf8")) : null,
+    recoveryMemory: recovery ? (() => {
+      try { return JSON.parse(readFileSync(join(root, "garden", "gerard-publication-recovery.json"), "utf8")); }
+      catch (error) { if (error.code === "ENOENT") return {}; throw error; }
+    })() : {},
     confirmedHistory: recovery ? (()=>{try{return JSON.parse(readFileSync(join(root,"garden","gerard-buffer-confirmed-history.json"),"utf8"));}catch{return []}})() : [],
     candidate: JSON.parse(readFileSync(join(root, "gerard-social-next.json"), "utf8")),
   };
@@ -214,4 +225,19 @@ test("previous confirmed Buffer receipt survives replacing next-social-publicati
  assert.equal(result.confirmedHistory[0].postId,"provider-post");
  assert.equal(result.confirmedHistory[0].copyText,"Original caption");
  assert.ok(result.selections[0].searchParams.get("excludeHarvestIds").includes("book-1"));
+});
+
+test("delivery submits the same harvest's revised copy for a Publisher recheck", t => {
+  const result = runSelection(t, {}, false, "corrected");
+  assert.equal(result.selections.length, 1);
+  assert.equal(result.finalPackage.harvestId, "book-1");
+  assert.equal(result.finalPackage.copy.text, "Deux Gérard, un seul livre. https://www.amazon.fr/dp/B0H68811RL");
+  assert.deepEqual(result.finalPackage.editorialRecovery, {status:"accepted",code:"CAPTION_MARKUP"});
+  assert.equal(result.finalPackage.bufferPreflight.status, "ready-for-controlled-test");
+  assert.equal(result.finalPackage.delivery.publishingEnabled, false);
+
+  const resumed = runSelection(t, {"gerard-publication-recovery.json":result.recoveryMemory}, false, "corrected");
+  assert.equal(resumed.finalPackage.copy.text, result.finalPackage.copy.text);
+  const routes = candidate => candidate.calls.filter(url => url.pathname === "/api/social/editorial/route");
+  assert.equal(routes(resumed).length, routes(result).length - 1);
 });

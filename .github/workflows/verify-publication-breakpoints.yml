@@ -10,6 +10,11 @@ on:
       - '.github/workflows/gerard-runtime.yml'
       - '.github/workflows/verify-publication-breakpoints.yml'
   workflow_dispatch:
+    inputs:
+      harvest_id:
+        description: Existing rejected harvest to verify without publishing
+        required: false
+        type: string
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -23,3 +28,35 @@ jobs:
       - run: node --check scripts/gerard-publication-diagnostics-run.mjs
       - run: node --check scripts/gerard-publisher-analytics.mjs
       - run: node --test tests/gerard-publication-diagnostics.test.mjs tests/gerard-publisher-analytics.test.mjs
+
+  live_recovery:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.harvest_id != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gerard-delivery
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLISHER_URL: https://blacklace-publisher-worker.benoitlubert.workers.dev
+      GERARD_TENTACLE: delivery
+      HARVEST_ID: ${{ inputs.harvest_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install existing PostgreSQL client
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gerard-db" --no-audit --no-fund --ignore-scripts pg@8.22.0
+          echo "GERARD_PUBLISHER_DB_PACKAGE=$RUNNER_TEMP/gerard-db/package.json" >> "$GITHUB_ENV"
+      - name: Record a real editorial rejection and verify an alternative
+        run: |
+          node scripts/gerard-private-runtime.mjs hydrate
+          node scripts/gerard-recovery-production-check.mjs prepare "$RUNNER_TEMP" "$HARVEST_ID"
+          node scripts/gerard-private-runtime.mjs persist
+      - name: Reopen PostgreSQL and confirm that the next decision uses the rejection
+        run: |
+          node scripts/gerard-private-runtime.mjs hydrate
+          node scripts/gerard-recovery-production-check.mjs verify "$RUNNER_TEMP" "$HARVEST_ID"

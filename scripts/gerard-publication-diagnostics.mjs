@@ -24,6 +24,8 @@ export function diagnosePublication(candidate = {}, { bufferTokenPresent = false
       }]};
   const issues = [];
   const add = (code, owner, action) => issues.push({ code, owner, action });
+  if (str(candidate.reason) && candidate.status === 'blocked')
+    add(candidate.reason, 'candidate-validation', 'Use the recorded blocker to revise or replace this package.');
   if (!str(candidate.harvestId)) add('MISSING_HARVEST', 'selection', 'Select a traceable harvest.');
   if (candidate.status !== 'ready') add('CANDIDATE_NOT_READY', 'selection', 'Complete selection before transport.');
   if (!str(candidate.copy?.text)) add('MISSING_COPY', 'creative', 'Prepare a nonempty caption.');
@@ -32,7 +34,13 @@ export function diagnosePublication(candidate = {}, { bufferTokenPresent = false
     if (!str(candidate.transport?.channelId ?? candidate.bufferPreflight?.channelId)) add('BUFFER_CHANNEL_MISSING', 'routing', 'Configure the target channel.');
     if (!str(candidate.media?.url) || !candidate.media.url.startsWith('https://')) add('BUFFER_MEDIA_MISSING', 'creative', 'Provide a publicly accessible HTTPS image.');
     if (bufferTokenPresent === false) add('BUFFER_TOKEN_MISSING', 'credentials', 'Check BUFFER_DRAFT_WRITE_TOKEN secret.');
-    if (candidate.bufferPreflight?.status !== 'ready-for-controlled-test') add('BUFFER_PREFLIGHT_NOT_READY', 'transport', 'Inspect Buffer preflight.');
+    if (candidate.bufferPreflight?.status !== 'ready-for-controlled-test') {
+      add('BUFFER_PREFLIGHT_NOT_READY', 'transport', 'Inspect Buffer preflight.');
+      if (str(candidate.bufferPreflight?.reason))
+        add(candidate.bufferPreflight.reason, 'transport', 'Recheck the stated preflight condition before delivery.');
+      for (const code of Array.isArray(candidate.bufferPreflight?.catalogueIssues) ? candidate.bufferPreflight.catalogueIssues.filter(str) : [])
+        add(code, 'editorial-review', 'Check the catalogue requirement before delivery.');
+    }
     if (candidate.action !== 'hold-for-buffer-draft') add('BUFFER_ACTION_NOT_ELIGIBLE', 'selection', 'Inspect the selected action.');
   }
   if (provider === 'metricool') {
