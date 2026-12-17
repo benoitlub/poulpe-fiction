@@ -3,17 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "play",
-  "lastRunAt": "2026-12-17T00:04:19.184Z",
+  "lastMode": "symbiosis",
+  "lastRunAt": "2026-12-17T05:51:22.808Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "benoit-client-acquisition",
   "history": [
-    {
-      "at": "2026-12-06T02:21:36.595Z",
-      "mode": "cultivate",
-      "result": "ok",
-      "operationId": "gerard-cultivate-1796523693958"
-    },
     {
       "at": "2026-12-06T11:53:45.379Z",
       "mode": "symbiosis",
@@ -125,20 +119,17 @@
     {
       "at": "2026-12-17T00:04:19.184Z",
       "mode": "play",
-      "operationId": "gerard-play-1797465855442",
+      "result": "ok",
+      "operationId": "gerard-play-1797465855442"
+    },
+    {
+      "at": "2026-12-17T05:51:22.808Z",
+      "mode": "symbiosis",
+      "operationId": "gerard-symbiosis-1797486682450",
       "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-25T08:33:18.868Z",
-      "mode": "cultivate",
-      "seedId": "benoit-job-search",
-      "outcome": "ok",
-      "decision": "candidatures-ready-to-review",
-      "parcelId": "benoit-career",
-      "operationId": "gerard-cultivate-1795595597111"
-    },
     {
       "at": "2026-11-25T19:15:44.254Z",
       "mode": "symbiosis",
@@ -516,15 +507,17 @@
       "decision": "candidatures-ready-to-review",
       "parcelId": "benoit-career",
       "operationId": "gerard-cultivate-1797441254886"
+    },
+    {
+      "at": "2026-12-17T05:51:22.808Z",
+      "operationId": "gerard-symbiosis-1797486682450",
+      "mode": "symbiosis",
+      "outcome": "ok"
     }
   ],
   "lastResult": {
-    "seedId": "benoit-job-search",
-    "status": "ok",
-    "decision": "candidatures-ready-to-review",
-    "parcelId": "benoit-career",
-    "contacted": false,
-    "itemCount": 1,
-    "operationId": "gerard-cultivate-1797441254886"
+    "at": "2026-12-17T05:51:22.807Z",
+    "mode": "symbiosis",
+    "status": "ok"
   }
 }
