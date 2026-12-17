@@ -9,7 +9,7 @@ jobs:
   learning:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     concurrency:
       group: gerard-learning
       cancel-in-progress: false
@@ -96,6 +96,24 @@ jobs:
           pip install llama-cpp-python==0.3.16 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
           python tests/test_gerard_compost_review.py
           python scripts/gerard-compost-review.py "$RUNNER_TEMP/models/qwen.gguf"
+
+      - name: University — one version of the editorial workshop
+        continue-on-error: true
+        timeout-minutes: 8
+        working-directory: poulpe-fiction
+        run: |
+          set -euo pipefail
+          echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $RUNNER_TEMP/models/qwen.gguf" | sha256sum -c -
+          python tests/test_gerard_school.py
+          python scripts/gerard-school.py "$RUNNER_TEMP/models/qwen.gguf" "$RUNNER_TEMP/gerard-school-report.json"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gerard-university-editorial
+          path: ${{ runner.temp }}/gerard-school-report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Retain confirmed outcomes in Notion
         continue-on-error: true
