@@ -79,23 +79,8 @@ fi
 # reservation fingerprints still prevent accidental transport retries.
 EXCLUDED_IDS=""
 EXCLUDED_SEED_IDS=""
-# Temporarily explore alternatives to heavily repeated subjects.
-# Evidence is bounded to the last twelve selections; never a permanent ban.
-if [ -f garden/gerard-decision-history.json ]; then
-  EXCLUDED_SEED_IDS="$(jq -r '
-    [.[-12:][]? | .seedId // empty | select(type == "string" and length > 0)]
-    | group_by(.) | map(select(length >= 3) | .[0]) | join(",")
-  ' garden/gerard-decision-history.json)"
-  if [ -n "$EXCLUDED_SEED_IDS" ] && [ -f garden/harvests.json ]; then
-    EXCLUDED_IDS="$(jq -r --arg seeds "$EXCLUDED_SEED_IDS" '
-      ($seeds | split(",")) as $excluded
-      | [.. | objects | select(.seedId? as $seed | $excluded | index($seed))
-        | (.harvestId? // .id? // empty) | select(type == "string")]
-      | unique | join(",")
-    ' garden/harvests.json)"
-  fi
-  [ -z "$EXCLUDED_SEED_IDS" ] || echo "Gerard explores alternatives to repeated subjects."
-fi
+# Selection frequency alone is not evidence of failure. Keep subjects eligible;
+# the explicit next-cycle experiment below can still explore alternatives.
 # Close the loop: last cycle's chosen experiment affects this cycle's
 # Publisher request. Exclude the seed even when local harvests are stale;
 # keep known harvest IDs for compatibility, never invent new IDs.
@@ -620,3 +605,4 @@ jq --slurpfile current garden/gerard-decision-explanation.json '
   ((if type == "array" then . else [] end) + [$current[0]])[-100:]
 ' /tmp/gerard-decision-history-before.json > garden/gerard-decision-history.json
 jq '{seedId,reasoning,decision,repeatedSelection,previousSelectionsOfSameSeed,limits}' garden/gerard-decision-explanation.json
+

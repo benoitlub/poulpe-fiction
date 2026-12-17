@@ -38,3 +38,15 @@ test('only same seed, network and prior evidence contribute to estimates',()=>{
  const l=reconcileForecasts({},[{...d,prediction}],{...snapshot,posts:[{...post,format:'image'}]});
  assert.equal(l.predictiveLearning.observations[0].predictionError,null);
 });
+
+
+test('eligible compost stays until the exact version has been reviewed', async()=>{
+ const {pendingCompostReview}=await import('../scripts/gerard-compost.mjs');
+ const {createHash}=await import('node:crypto');
+ const h={state:'composted',harvestId:'a',seedId:'b',parcelId:'c',content:'Useful idea'};
+ const reviewed={harvestId:'a',seedId:'b',parcelId:'c',contentSha256:createHash('sha256').update(h.content).digest('hex'),status:'editorial-hypothesis',decision:'reuse'};
+ assert.equal(pendingCompostReview(h),true);
+ assert.equal(pendingCompostReview(h,{r:reviewed}),false);
+ assert.equal(pendingCompostReview({...h,content:'revision'},{r:reviewed}),true);
+ assert.equal(pendingCompostReview({...h,simulated:true}),false);
+});
