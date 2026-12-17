@@ -34,6 +34,9 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
 
+      - name: University unit tests
+        run: python3 tests/test_gerard_school.py
+
       - name: Test
         run: npm test
 

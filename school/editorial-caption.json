@@ -1,0 +1,71 @@
+{
+  "id": "editorial-caption-v1",
+  "model": "qwen3-4b-q4km",
+  "harness": "local_brain.py",
+  "scope": "editorial-copy",
+  "initialSkill": "Lis le brief et relève le titre exact, le fait vérifié, l'action demandée et le lien fourni. Compose une accroche spécifique au fait, puis un appel à l'action naturel. Garde le titre et le lien tels quels, ne complète jamais les faits manquants et respecte la longueur demandée. Relis le texte et retire les promesses non documentées.",
+  "train": [
+    {
+      "brief": {
+        "title": "Les Jardins de Verre",
+        "fact": "serre abandonnée",
+        "cta": "Découvrir le récit",
+        "url": "https://example.org/jardins",
+        "maxChars": 220
+      },
+      "reference": "Les Jardins de Verre : que cache une serre abandonnée ? Découvrir le récit : https://example.org/jardins"
+    },
+    {
+      "brief": {
+        "title": "Orbital Kites",
+        "fact": "cerfs-volants solaires",
+        "cta": "Voir la démo",
+        "url": "https://example.org/kites",
+        "maxChars": 180
+      },
+      "reference": "Orbital Kites : des cerfs-volants solaires, et si on prenait de la hauteur ? Voir la démo : https://example.org/kites"
+    },
+    {
+      "brief": {
+        "title": "L'Atelier des Brumes",
+        "fact": "paysages dessinés à l'encre",
+        "cta": "Explorer les dessins",
+        "url": null,
+        "maxChars": 200
+      },
+      "reference": "L'Atelier des Brumes : paysages dessinés à l'encre, à découvrir au fil des traits. Explorer les dessins."
+    }
+  ],
+  "holdout": [
+    {
+      "brief": {
+        "title": "Murmures d'Argile",
+        "fact": "poterie miniature",
+        "cta": "Regarder l'atelier",
+        "url": "https://example.org/argile",
+        "maxChars": 150
+      },
+      "reference": "Murmures d'Argile : une poterie miniature prend forme. Regarder l'atelier : https://example.org/argile"
+    },
+    {
+      "brief": {
+        "title": "Le Phare Inversé",
+        "fact": "îlot sans marée",
+        "cta": "Lire un extrait",
+        "url": null,
+        "maxChars": 180
+      },
+      "reference": "Le Phare Inversé : que pourrait raconter un îlot sans marée ? Lire un extrait."
+    },
+    {
+      "brief": {
+        "title": "Pixel Serein",
+        "fact": "puzzle de couleurs",
+        "cta": "Essayer le jeu",
+        "url": "https://example.org/pixel",
+        "maxChars": 110
+      },
+      "reference": "Pixel Serein : un puzzle de couleurs à explorer. Essayer le jeu : https://example.org/pixel"
+    }
+  ]
+}
