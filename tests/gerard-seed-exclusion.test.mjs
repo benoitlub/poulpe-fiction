@@ -114,23 +114,23 @@ test("all seeds including 420 remain eligible without repetition evidence", t =>
   assertSeeds(runSelection(t), []);
 });
 
-test("a temporarily repeated 420 seed excludes known harvests without inventing historic IDs", t => {
+test("repeated 420 selections alone do not exclude eligible harvests", t => {
   const result = runSelection(t, { "gerard-decision-history.json": Array.from({ length: 3 }, () => ({ seedId: "420-dice" })), "harvests.json": [
     { seedId: "420-dice", harvestId: "420-new" },
     { seedId: "420-dice", id: "420-old" },
     { seedId: "other", id: "other-id" },
   ] });
-  assertSeeds(result, ["420-dice"]);
+  assertSeeds(result, []);
   const ids = result.selections[0].searchParams.get("excludeHarvestIds").split(",");
-  for (const id of ["420-new", "420-old"]) assert.ok(ids.includes(id));
+  for (const id of ["420-new", "420-old"]) assert.ok(!ids.includes(id));
   assert.ok(!ids.includes("harvest_local_harvest_420-dice_1786215725387"));
   assert.ok(!ids.includes("other-id"));
 });
 
-test("three repeated selections exclude the seed even without a local inventory", t => {
+test("three repeated selections alone do not exclude the seed without a local inventory", t => {
   assertSeeds(runSelection(t, {
     "gerard-decision-history.json": Array.from({ length: 3 }, () => ({ seedId: "feuch-dice" })),
-  }), ["feuch-dice"]);
+  }), []);
 });
 
 test("Gerard's explore decision excludes the previous seed and preserves URL encoding", t => {
@@ -139,11 +139,11 @@ test("Gerard's explore decision excludes the previous seed and preserves URL enc
   }), ["seed & test"]);
 });
 
-test("repeat and explore decisions combine independently", t => {
+test("only the explicit explore decision excludes a seed", t => {
   assertSeeds(runSelection(t, {
     "gerard-decision-history.json": Array.from({ length: 3 }, () => ({ seedId: "feuch-dice" })),
     "gerard-learning.json": { guidance: { chosenExperiment: "explore", seedId: "terra" } },
-  }), ["feuch-dice", "terra"]);
+  }), ["terra"]);
 });
 
 test("a different experiment and mixed history do not exclude extra seeds", t => {
@@ -161,10 +161,10 @@ test("an empty selection never retries without exclusions or routes a publicatio
 });
 
 
-test("nonconsecutive repetition in the last twelve decisions also requests variety", t => {
+test("nonconsecutive repetition alone does not force variety", t => {
   assertSeeds(runSelection(t, {
     "gerard-decision-history.json": ["terra", "a", "terra", "b", "terra"].map(seedId => ({seedId})),
-  }), ["terra"]);
+  }), []);
 });
 
 test("old repetition outside the observation window does not ban a subject", t => {
@@ -173,16 +173,16 @@ test("old repetition outside the observation window does not ban a subject", t =
   }), []);
 });
 
-test("repeated subjects and the prior explore decision retain all known harvest IDs", t => {
+test("explicit explore excludes only its own known harvest IDs", t => {
   const result = runSelection(t, {
     "gerard-decision-history.json": ["terra", "a", "terra", "b", "terra"].map(seedId=>({seedId})),
     "gerard-learning.json": {guidance:{chosenExperiment:"explore",seedId:"feuch-dice"}},
     "harvests.json": {harvests:[{seedId:"terra",harvestId:"terra-1"},{seedId:"feuch-dice",harvestId:"feuch-1"}]},
   });
-  assertSeeds(result, ["terra","feuch-dice"]);
+  assertSeeds(result, ["feuch-dice"]);
   for(const url of result.selections) {
     const ids=url.searchParams.get("excludeHarvestIds").split(",");
-    assert.ok(ids.includes("terra-1")); assert.ok(ids.includes("feuch-1"));
+    assert.ok(!ids.includes("terra-1")); assert.ok(ids.includes("feuch-1"));
   }
 });
 
@@ -256,3 +256,4 @@ test("an empty preferred selection relaxes variety while retaining review and co
   assert.ok(second.searchParams.get("excludeHarvestIds").split(",").includes("published"));
   assert.equal(second.searchParams.get("existingMediaOnly"),"true");
 });
+

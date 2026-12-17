@@ -6,6 +6,7 @@
  * are intentionally untouched. No LLM or external provider is called.
  */
 import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const HARVESTS_PATH = new URL("../garden/harvests.json", import.meta.url);
@@ -128,6 +129,34 @@ export function compostHarvests(harvests, { now = new Date().toISOString() } = {
   return { harvests: updated, report };
 }
 
+// Preserve real compost until its exact content has an editorial assessment.
+export function pendingCompostReview(h, reviews = {}) {
+  if (h?.state !== "composted" || !h.harvestId || !h.seedId || !h.parcelId ||
+      typeof h.content !== "string" || !h.content.trim() ||
+      isSimulatedHarvest(h) || isCrossParcelYaebaliHarvest(h) || isOffDomainYaebaliHarvest(h) ||
+      ["simulated-provider-placeholder","cross-parcel-420-dice-in-yaebali","off-domain-generic-prospecting-in-yaebali"].includes(h.compost?.reason)) return false;
+  const digest = createHash("sha256").update(h.content).digest("hex");
+  return !Object.values(reviews ?? {}).some(r => r?.harvestId === h.harvestId &&
+    r.seedId === h.seedId && r.parcelId === h.parcelId && r.contentSha256 === digest &&
+    r.status === "editorial-hypothesis" && ["reuse","combine","discard"].includes(r.decision));
+}
+
+// Read historical compost as hypotheses, never as verified facts or deliverables.
+export function compostLessons(harvests, seed, limit = 5) {
+  if (!Array.isArray(harvests) || !seed?.parcelId || !seed?.seedId) return [];
+  const seen = new Set();
+  return harvests.filter(h => h?.state === "composted" && h.parcelId === seed.parcelId &&
+    h.seedId === seed.seedId && !isSimulatedHarvest(h) && !isCrossParcelYaebaliHarvest(h) &&
+    !isOffDomainYaebaliHarvest(h) && h.compost?.reason === "exact-content-duplicate")
+    .slice().reverse().flatMap(h => {
+      const excerpt = String(h.content || "").trim().slice(0, 1200);
+      if (!excerpt || seen.has(normalizedContent(excerpt))) return [];
+      seen.add(normalizedContent(excerpt));
+      return [{harvestId:h.harvestId ?? null, reason:h.compost.reason, excerpt,
+        status:"unverified-idea-to-evaluate"}];
+    }).slice(0, limit);
+}
+
 async function main() {
   const data = JSON.parse(await readFile(HARVESTS_PATH, "utf8"));
   const { harvests, report } = compostHarvests(data.harvests);
@@ -144,3 +173,4 @@ if (process.argv[1] && import.meta.url === new URL("file://" + fileURLToPath(imp
     main().catch(error => { console.error(error); process.exitCode = 1; });
   }
 }
+
