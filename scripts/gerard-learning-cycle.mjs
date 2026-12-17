@@ -5,6 +5,7 @@ import {canonicalBook} from './gerard-book-catalog.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { reconcileForecasts } from './gerard-predictive-learning.mjs';
 import { recordEvent, adviseNextDecision } from './gerard-adaptive-hooks.mjs';
 import { integrateOwnerFeedback } from './gerard-owner-feedback.mjs';
 import { editorialMix, suggestEditorialCategory } from './gerard-editorial-mix.mjs';
@@ -170,10 +171,11 @@ async function main() {
     try { return JSON.parse(await readFile(new URL(filename, garden), 'utf8')); }
     catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
   };
-  const cycleResult = integrateLearningCycle(
+  const integrated = integrateLearningCycle(
     await read('gerard-learning.json'), await read('gerard-decision-explanation.json'),
     await read('next-social-publication.json'), await read('metricool-analytics-snapshot.json'),
     await read('gerard-publisher-advice.json'));
+  const cycleResult = reconcileForecasts(integrated, await read('gerard-decision-history.json', []), await read('metricool-analytics-snapshot.json'));
   const ownerResult = integrateOwnerFeedback(cycleResult, await read('gerard-owner-feedback.json', { feedback: [] }));
   // Disabled by default until runtime integration and production validation.
   const result = process.env.GERARD_ADAPTIVE_HOOKS_ENABLED === 'true'

@@ -611,6 +611,11 @@ if printf '%s' "$CASE_STUDY" | jq -e '
 else
   echo "Publisher case study unavailable or invalid."
 fi
+# Forecast before delivery, and retain in the existing private decision history.
+# Absence of forecasts must never block creative experimentation or transport.
+if [ -f scripts/gerard-predictive-learning.mjs ]; then
+  node scripts/gerard-predictive-learning.mjs || echo "Predictive memory unavailable; proceeding without estimate."
+fi
 jq --slurpfile current garden/gerard-decision-explanation.json '
   ((if type == "array" then . else [] end) + [$current[0]])[-100:]
 ' /tmp/gerard-decision-history-before.json > garden/gerard-decision-history.json
