@@ -3,17 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "symbiosis",
-  "lastRunAt": "2026-12-17T05:51:22.808Z",
-  "lastSeedId": "benoit-job-search",
-  "lastCultivatedSeedId": "benoit-client-acquisition",
+  "lastMode": "cultivate",
+  "lastRunAt": "2026-12-17T13:02:12.677Z",
+  "lastSeedId": "onlyfeuch-agency",
+  "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-06T11:53:45.379Z",
-      "mode": "symbiosis",
-      "result": "ok",
-      "operationId": "gerard-symbiosis-1796558024954"
-    },
     {
       "at": "2026-12-06T20:30:46.500Z",
       "mode": "cultivate",
@@ -125,17 +119,17 @@
     {
       "at": "2026-12-17T05:51:22.808Z",
       "mode": "symbiosis",
-      "operationId": "gerard-symbiosis-1797486682450",
+      "result": "ok",
+      "operationId": "gerard-symbiosis-1797486682450"
+    },
+    {
+      "at": "2026-12-17T13:02:12.677Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1797512529571",
       "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-25T19:15:44.254Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1795634143567"
-    },
     {
       "at": "2026-11-26T03:35:04.561Z",
       "mode": "cultivate",
@@ -510,14 +504,122 @@
     },
     {
       "at": "2026-12-17T05:51:22.808Z",
-      "operationId": "gerard-symbiosis-1797486682450",
       "mode": "symbiosis",
-      "outcome": "ok"
+      "outcome": "ok",
+      "operationId": "gerard-symbiosis-1797486682450"
+    },
+    {
+      "at": "2026-12-17T13:02:12.677Z",
+      "operationId": "gerard-cultivate-1797512529571",
+      "mode": "cultivate",
+      "outcome": "ok",
+      "decision": "harvest-produced",
+      "seedId": "onlyfeuch-agency",
+      "parcelId": "onlyfeuch-agency"
     }
   ],
   "lastResult": {
-    "at": "2026-12-17T05:51:22.807Z",
-    "mode": "symbiosis",
-    "status": "ok"
+    "status": "ok",
+    "harvestMode": "garden-prepare-bag",
+    "operationId": "gerard-cultivate-1797512529571",
+    "seedId": "onlyfeuch-agency",
+    "parcelId": "onlyfeuch-agency",
+    "phase": "knowledge",
+    "knowledge": {
+      "status": "completed",
+      "verified": true,
+      "slug": "onlyfeuch-agency",
+      "source": "notion"
+    },
+    "delivery": {
+      "mode": "review-only"
+    },
+    "decision": "harvest-produced",
+    "octopus": {
+      "status": "ok",
+      "httpStatus": 200,
+      "payload": {
+        "operationId": "gerard-cultivate-1797512529571-knowledge",
+        "status": "completed",
+        "output": {
+          "capability": "knowledge.search",
+          "slug": "onlyfeuch-agency",
+          "source": "notion",
+          "verified": true,
+          "itemCount": 1,
+          "diagnostics": {
+            "connected": true,
+            "totalItems": 2,
+            "matchedItems": 1,
+            "discoveredItems": 1,
+            "digestedItems": 1
+          }
+        },
+        "missionId": "gerard-cultivate-1797512529571-knowledge",
+        "contextId": "onlyfeuch-agency",
+        "adapterId": "publisher",
+        "lifecycle": {
+          "missionId": "gerard-cultivate-1797512529571-knowledge",
+          "state": "completed",
+          "createdAt": "2026-12-17T13:02:10.168Z",
+          "updatedAt": "2026-12-17T13:02:11.179Z"
+        }
+      }
+    },
+    "harvest": {
+      "status": "ok",
+      "httpStatus": 200,
+      "payload": {
+        "operationId": "gerard-cultivate-1797512529571-harvest",
+        "status": "completed",
+        "output": {
+          "capability": "copy.generate",
+          "producer": "google-gemini"
+        },
+        "missionId": "gerard-cultivate-1797512529571-harvest",
+        "contextId": "onlyfeuch-agency",
+        "adapterId": "publisher-text",
+        "lifecycle": {
+          "missionId": "gerard-cultivate-1797512529571-harvest",
+          "state": "completed",
+          "createdAt": "2026-12-17T13:02:11.189Z",
+          "updatedAt": "2026-12-17T13:02:12.668Z"
+        }
+      },
+      "verification": {
+        "seedId": "onlyfeuch-agency",
+        "parcelId": "onlyfeuch-agency",
+        "operationId": "gerard-cultivate-1797512529571-harvest",
+        "capability": "copy.generate",
+        "completed": true,
+        "simulated": false,
+        "contentLength": 1287,
+        "producer": "google-gemini",
+        "route": "octopus->publisher-adapter"
+      }
+    },
+    "persistedHarvest": {
+      "harvestId": "gerard-cultivate-1797512529571-harvest",
+      "harvestedAt": "2026-12-17T13:02:12.672Z",
+      "seedId": "onlyfeuch-agency",
+      "parcelId": "onlyfeuch-agency",
+      "capability": "copy.generate",
+      "producer": "google-gemini",
+      "route": "octopus->publisher-adapter",
+      "delivery": {
+        "mode": "review-only"
+      },
+      "state": "ready-to-review"
+    },
+    "toolPreparation": {
+      "at": "2026-12-17T13:02:09.680Z",
+      "operationId": "gerard-tools-a85f5eae224d7237efa9577d6594a2c3e47f1323-1797512529680",
+      "seedId": "onlyfeuch-agency",
+      "parcelId": "onlyfeuch-agency",
+      "reused": false,
+      "itemCount": 12,
+      "status": "prepared",
+      "source": "publisher-observatory-neon"
+    }
   }
 }
