@@ -1195,13 +1195,13 @@
       "privateContent": true
     },
     {
-      "harvestId": "gerard-cultivate-1797512529571-harvest",
-      "harvestedAt": "2026-12-17T13:02:12.672Z",
-      "seedId": "onlyfeuch-agency",
-      "parcelId": "onlyfeuch-agency",
-      "capability": "copy.generate",
       "route": "octopus->publisher-adapter",
       "state": "ready-to-review",
+      "seedId": "onlyfeuch-agency",
+      "parcelId": "onlyfeuch-agency",
+      "harvestId": "gerard-cultivate-1797512529571-harvest",
+      "capability": "copy.generate",
+      "harvestedAt": "2026-12-17T13:02:12.672Z",
       "privateContent": true
     }
   ]
