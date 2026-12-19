@@ -116,7 +116,12 @@
       "asin": "B0HRVW1KS1",
       "url": "https://www.amazon.fr/dp/B0HRVW1KS1",
       "providedUrl": "https://amzn.eu/d/0bt1OSA2",
-      "verifiedMapping": false,
+      "verifiedMapping": true,
+      "destinationEvidence": {
+        "kind": "author-kdp-publication-notice",
+        "verifiedAt": "2026-12-18",
+        "scope": "paperback-identity-not-live-availability"
+      },
       "summary": "Dans un futur où chaque risque semble maîtrisé, les maladresses d'Ema déclenchent une chaîne de surprises qui ébranle une société trop parfaite. Avec Sébastien et Cata R6, elle défend le droit de se tromper et de laisser une place à l'imprévu.",
       "editorialAngle": "Le droit de se tromper, le libre arbitre et les imperfections humaines.",
       "hook": "Le monde était parfait. Puis Ema a éternué.",
