@@ -5,7 +5,7 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 export function selectMission(env=process.env){
  const subject=env.BLACKLACE_MISSION_SUBJECT??'',messageId=env.BLACKLACE_MESSAGE_ID??'';
- const match=/^Mission #([1-9][0-9]{0,8}) — (?:Décors Blacklace Island|Nouveaux décors Blacklace Island)(?: — [^\r\n]{1,100})?$/u.exec(subject);
+ const match=/^Mission #([1-9][0-9]{0,8}) — [^\r\n]{1,180}$/u.exec(subject);
  const legacy=subject==='Mission — Nouveaux décors Blacklace Island — transfert Publisher / Metaverse Creator';
  if((!match&&!legacy)||!/^[a-f0-9]{10,32}$/.test(messageId))throw Error('invalid-mission-selection');
  return {subject,messageId,missionNumber:legacy?24:Number(match[1])};
