@@ -28,12 +28,11 @@ test('a later reviewed FLUTE cover and destination become usable through data al
  assert.equal(evaluate(candidate.copy.text).editorialQuality.status,'complete');
  assert.ok(evaluate(candidate.copy.text+' Un dénouement non approuvé.').editorialQuality.issues.includes('UNREVIEWED_COPY'));
 });
-test('the new main cover and Ema priority are retained without certifying a short link or bypassing rotation',()=>{
+test('the checked paperback and official cover preserve Flûte priority without bypassing rotation',()=>{
  const catalogue=structuredClone(bookCatalogue);const ema=canonicalBook('flute-et-re-flute',catalogue);
  assert.equal(ema.media.cover.approved,true);assert.match(ema.media.cover.url,/assets-import\/books\/flute-et-re-flute\.jpg$/);
- assert.equal(ema.verifiedMapping,false);assert.equal(ema.availability.status,'unconfirmed');
- assert.ok(!reviewedCandidates([],{catalogue}).some(item=>item.seedId===ema.id));
- ema.verifiedMapping=true;ema.availability.status='available'; // Simulation of future verified data, never saved to the catalogue.
+ assert.equal(ema.verifiedMapping,true);assert.equal(ema.availability.status,'available');
+ assert.ok(ema.alternateProvidedUrls.every(link=>!link.verifiedMapping));
  assert.equal(reviewedCandidates([],{catalogue})[0].seedId,ema.id);
  const history=[{seedId:'flute-et-re-flute',status:'confirmed-scheduled',postId:'fixture',publicationDate:new Date().toISOString()}];
  assert.notEqual(reviewedCandidates(history,{catalogue})[0].seedId,ema.id);
