@@ -22,14 +22,14 @@ jobs:
           test "$(date -u +%s)" -lt "$(date -u -d '2026-12-20 13:30:00' +%s)"
           test -n "$BUFFER_DRAFT_WRITE_TOKEN"
           base='https://blacklace-publisher-worker.benoitlubert.workers.dev/api/social/transports/buffer'
-          cover='https://raw.githubusercontent.com/benoitlub/poulpe-fiction/main/assets-import/books/flute-et-re-flute.jpg'
+          cover='https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/flute-et-reflute/instagram-cover-4x5.jpg'
           title='FLÛTE ET RE-FLÛTE !'
           text=$(printf '%s\n\n%s\n\n%s' "$title" 'Le monde était parfait. Puis Ema a éternué.' 'https://www.amazon.fr/dp/B0HRVW1KS1')
           channel='6ac8c8226a5c39ccb65fdbf6'
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           curl --fail --silent --show-error --max-time 15 "$cover" -o "$work/cover.jpg"
-          echo "9a2be951e7630291bccf7754c8e3c72e5f637f50a5fdffcfefe8f3d38414c802  $work/cover.jpg" | sha256sum --check --status
+          echo "6ebe3e842280ef621e81dc4635cfeafa981c20bfe06913456dd26a898100e8d1  $work/cover.jpg" | sha256sum --check --status
           jq -n --arg title "$title" --arg text "$text" --arg mediaUrl "$cover" --arg channelId "$channel" \
             '{seedId:"flute-et-reflute", harvestId:"gerard-flute-owner-approved-20261219", $title, $text, $mediaUrl, $channelId, approval:{status:"approved"}, publish:true, dryRun:true}' > "$work/preflight.json"
           curl --silent --show-error --max-time 30 "$base/book-draft" -H "Authorization: Bearer $BUFFER_DRAFT_WRITE_TOKEN" -H 'Content-Type: application/json' --data-binary @"$work/preflight.json" -o "$work/check.json"
