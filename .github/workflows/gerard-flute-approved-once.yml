@@ -1,0 +1,48 @@
+name: Gérard · Publication Flûte approuvée
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gerard-flute-approved-once.yml']
+permissions: {}
+concurrency:
+  group: gerard-flute-approved-20261219
+  cancel-in-progress: false
+jobs:
+  deliver-approved-flute:
+    if: github.repository == 'benoitlub/poulpe-fiction' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Validate and deliver only the approved post via Publisher
+        env:
+          BUFFER_DRAFT_WRITE_TOKEN: ${{ secrets.BUFFER_DRAFT_WRITE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(date -u +%s)" -lt "$(date -u -d '2026-12-20 13:30:00' +%s)"
+          test -n "$BUFFER_DRAFT_WRITE_TOKEN"
+          base='https://blacklace-publisher-worker.benoitlubert.workers.dev/api/social/transports/buffer'
+          cover='https://raw.githubusercontent.com/benoitlub/blacklace-publisher-ai/main/public/media/books/flute-et-reflute/instagram-cover-4x5.jpg'
+          title='FLÛTE ET RE-FLÛTE !'
+          text=$(printf '%s\n\n%s\n\n%s' "$title" 'Le monde était parfait. Puis Ema a éternué.' 'https://www.amazon.fr/dp/B0HRVW1KS1')
+          channel='6ac8c8226a5c39ccb65fdbf6'
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          curl --fail --silent --show-error --max-time 15 "$cover" -o "$work/cover.jpg"
+          echo "6ebe3e842280ef621e81dc4635cfeafa981c20bfe06913456dd26a898100e8d1  $work/cover.jpg" | sha256sum --check --status
+          jq -n --arg title "$title" --arg text "$text" --arg mediaUrl "$cover" --arg channelId "$channel" \
+            '{seedId:"flute-et-reflute", harvestId:"gerard-flute-owner-approved-20261219", $title, $text, $mediaUrl, $channelId, approval:{status:"approved"}, publish:true, dryRun:true}' > "$work/preflight.json"
+          curl --silent --show-error --max-time 30 "$base/book-draft" -H "Authorization: Bearer $BUFFER_DRAFT_WRITE_TOKEN" -H 'Content-Type: application/json' --data-binary @"$work/preflight.json" -o "$work/check.json"
+          receipt() {
+            jq -c '{status,stage,reason,issues,postId,channelId,providerStatus,publicationDate,scheduled,published,publishingEnabled}' "$1"
+          }
+          receipt "$work/check.json"
+          if jq -e --arg channel "$channel" '(.status=="confirmed-scheduled" or .status=="confirmed-published") and .channelId==$channel and (.postId|type=="string")' "$work/check.json" >/dev/null; then
+            receipt "$work/check.json" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -e '.status == "ready-to-schedule" and .publishingEnabled == false and .willPublish == false' "$work/check.json" >/dev/null
+          jq '.dryRun=false' "$work/preflight.json" > "$work/post.json"
+          curl --silent --show-error --max-time 70 "$base/book-draft" -H "Authorization: Bearer $BUFFER_DRAFT_WRITE_TOKEN" -H 'Content-Type: application/json' --data-binary @"$work/post.json" -o "$work/result.json"
+          receipt "$work/result.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -e --arg channel "$channel" '(.status=="confirmed-scheduled" or .status=="confirmed-published") and .publishingEnabled==true and .channelId==$channel and (.postId|type=="string")' "$work/result.json" >/dev/null
