@@ -3,17 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "cultivate",
-  "lastRunAt": "2026-12-19T21:17:33.539Z",
+  "lastMode": "symbiosis",
+  "lastRunAt": "2026-12-19T23:55:55.574Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-11T05:53:06.715Z",
-      "mode": "symbiosis",
-      "result": "ok",
-      "operationId": "gerard-symbiosis-1796968385758"
-    },
     {
       "at": "2026-12-11T23:29:22.247Z",
       "mode": "dream",
@@ -124,17 +118,17 @@
     {
       "at": "2026-12-19T21:17:33.539Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1797715050012",
-      "result": "deferred"
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1797715050012"
+    },
+    {
+      "at": "2026-12-19T23:55:55.574Z",
+      "mode": "symbiosis",
+      "operationId": "gerard-symbiosis-1797724555320",
+      "result": "ok"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-27T12:18:11.352Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1795781890325"
-    },
     {
       "at": "2026-11-27T23:27:31.661Z",
       "mode": "cultivate",
@@ -518,21 +512,23 @@
     },
     {
       "at": "2026-12-19T21:17:33.539Z",
-      "operationId": "gerard-cultivate-1797715050012",
       "mode": "cultivate",
+      "seedId": "benoit-job-search",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
-      "seedId": "benoit-job-search",
-      "parcelId": "benoit-career"
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1797715050012"
+    },
+    {
+      "at": "2026-12-19T23:55:55.573Z",
+      "operationId": "gerard-symbiosis-1797724555320",
+      "mode": "symbiosis",
+      "outcome": "ok"
     }
   ],
   "lastResult": {
-    "status": "deferred",
-    "decision": "candidatures-search-unavailable",
-    "parcelId": "benoit-career",
-    "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1797715050012",
-    "itemCount": 0,
-    "contacted": false
+    "at": "2026-12-19T23:55:55.572Z",
+    "mode": "symbiosis",
+    "status": "ok"
   }
 }
