@@ -40,6 +40,42 @@ on:
         required: false
 
 jobs:
+  blacklace_asset_auto_relay:
+    name: Relayer les nouvelles missions Blacklace vérifiées
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.event.schedule == '47 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: gerard-blacklace-import
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check relay guards and run private mail relay
+        env:
+          METAVERSE_DIRECT_GIT_DELIVERY: ${{ vars.METAVERSE_DIRECT_GIT_DELIVERY }}
+          METAVERSE_CREATOR_REPOSITORY: ${{ vars.METAVERSE_CREATOR_REPOSITORY || 'benoitlub/metaverse-creator' }}
+          METAVERSE_CREATOR_BRANCH: ${{ vars.METAVERSE_CREATOR_BRANCH || 'main' }}
+          METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GERARD_PUBLISHER_DB_PACKAGE: ${{ runner.temp }}/metaverse-db/package.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$METAVERSE_DIRECT_GIT_DELIVERY" == true && -n "$METAVERSE_CREATOR_PUSH_TOKEN" && -n "$DATABASE_URL" ]]; then
+            python3 -m pip install --disable-pip-version-check Pillow==12.1.1
+            npm install --prefix "$RUNNER_TEMP/metaverse-db" --no-audit --no-fund --ignore-scripts pg@8.22.0
+          fi
+          node --test scripts/test-gerard-blacklace-mail-relay.mjs
+          node scripts/gerard-blacklace-mail-relay.mjs | tee "$GITHUB_STEP_SUMMARY"
+
   blacklace_asset_import:
     name: Vérifier les pièces jointes Blacklace (sans publication)
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.tentacle == 'blacklace-import'
