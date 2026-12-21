@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "resourceId": "qwen3-4b-local",
+  "capability": "json.generate",
+  "status": "completed",
+  "mode": "isolated-catalog-pilot",
+  "createdAt": "2026-12-21T05:41:37.487379+00:00",
+  "catalogSha256": "8fb92bb292fd6c51b6db7ff3f72b1438d7a96b4261f16f7b0058416101ad2167",
+  "result": {
+    "output": {
+      "angle": "Une société où les humains sont programmés pour être heureux, mais leur bonheur est artificiel. Un jeune homme, désespéré par cette réalité, découvre un ancien code de programmation qui permet de 'détacher' l'esprit du système. Il commence à explorer les limites de ce pouvoir, découvrant des fragments de mémoire oubliés, des souvenirs de liberté, et des personnes qui ont tenté de s'échapper. Mais à mesure qu'il s'approche de la vérité, il réalise que le 'bonheur' est une illusion, et que la rébellion ne se combat pas avec la force, mais avec l'oubli des règles.",
+      "hook": "Quand le bonheur est un logiciel, comment s'évader ?"
+    },
+    "usage": {
+      "prompt_tokens": 77,
+      "completion_tokens": 184,
+      "total_tokens": 261
+    },
+    "seconds": 23.81579070099997,
+    "finish_reason": "stop"
+  },
+  "published": false
+}
