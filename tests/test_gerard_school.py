@@ -32,12 +32,24 @@ class SchoolTest(unittest.TestCase):
             return result({"skill":"Reread the brief and retain title."} if schema==m.SKILL_SCHEMA else {"caption":"A bientôt"})
         state=m.advance(course,{},fail)
         self.assertEqual(state["status"],"learning")
-        self.assertEqual(len(prompts),4)
+        self.assertEqual(len(prompts),7)
         self.assertNotIn(course["holdout"][0]["brief"]["title"]," ".join(prompts))
         self.assertEqual(state["versions"][0]["score"],0)
         self.assertNotIn("candidate",state)
         for _ in range(3): state=m.advance(course,state,fail)
         self.assertEqual(state["status"],"needs-teacher")
+    def test_training_feedback_repairs_and_records_first_attempt(self):
+        def student(prompt,schema):
+            if "Erreurs constatées" in prompt:
+                brief=json.JSONDecoder().raw_decode(prompt.split("\nBrief : ")[1])[0]
+                case=next(x for x in course["train"] if x["brief"]==brief)
+                return result({"caption":case["reference"]})
+            if any(x["brief"]["title"] in prompt for x in course["holdout"]):
+                return ideal(prompt,schema)
+            return result({"caption":"Missing"})
+        state=m.advance(course,{},student)
+        self.assertEqual(state["status"],"awaiting-human-review")
+        self.assertTrue(all(x["firstAttempt"]["errors"] and not x["errors"] for x in state["versions"][0]["training"]))
     def test_holdout_failure_is_not_retrained_on(self):
         def fail_hidden(prompt,schema):
             if any(x["brief"]["title"] in prompt for x in course["holdout"]):
