@@ -174,6 +174,21 @@ if [ "$HTTP_STATUS" = "200" ]; then
   RECOVERY_DECISION='{"action":"evaluate"}'
   if [ "${GERARD_TENTACLE:-}" = "delivery" ]; then
     RECOVERY_DECISION="$(node scripts/gerard-publication-recovery.mjs check /tmp/gerard-social-next.json)"
+    # Suspended harvests are hard exclusions for this bounded selection pass.
+    for RECOVERY_ATTEMPT in 1 2 3 4; do
+      jq -e '.action == "alternative"' <<< "$RECOVERY_DECISION" >/dev/null || break
+      RECOVERY_ID="$(jq -r '.harvestId // empty' /tmp/gerard-social-next.json)"
+      [ -n "$RECOVERY_ID" ] || break
+      EXCLUDED_IDS="$(printf '%s,%s' "$EXCLUDED_IDS" "$RECOVERY_ID" | jq -sRr 'split(",") | map(select(length > 0)) | unique | join(",")')"
+      RECOVERY_URL="$PUBLISHER_URL/api/social/bridge/next?existingMediaOnly=true&excludeSeedIds=$(printf '%s' "$EXCLUDED_SEED_IDS" | jq -sRr @uri)&excludeHarvestIds=$(printf '%s' "$EXCLUDED_IDS" | jq -sRr @uri)"
+      RECOVERY_HTTP="$(curl --silent --show-error --output /tmp/gerard-recovery-next.json --write-out '%{http_code}' --max-time 25 "$RECOVERY_URL")" || RECOVERY_HTTP="000"
+      [ "$RECOVERY_HTTP" = "200" ] && jq -e '.status == "ready"' /tmp/gerard-recovery-next.json >/dev/null || break
+      NEXT_ID="$(jq -r '.harvestId // empty' /tmp/gerard-recovery-next.json)"
+      [ -n "$NEXT_ID" ] || break
+      case ",$EXCLUDED_IDS," in *",$NEXT_ID,"*) break ;; esac
+      cp /tmp/gerard-recovery-next.json /tmp/gerard-social-next.json
+      RECOVERY_DECISION="$(node scripts/gerard-publication-recovery.mjs check /tmp/gerard-social-next.json)"
+    done
     if jq -e '.action == "alternative"' <<< "$RECOVERY_DECISION" >/dev/null; then
       jq '.status="blocked" | .reason="editorial-recovery-suspended" | .action="do-not-schedule"'         /tmp/gerard-social-next.json > garden/next-social-publication.json
       return
