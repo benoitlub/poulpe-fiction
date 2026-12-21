@@ -11,6 +11,7 @@ CAPTION_SCHEMA={"type":"object","properties":{"caption":{"type":"string"}},"requ
 SKILL_SCHEMA={"type":"object","properties":{"skill":{"type":"string"}},"required":["skill"],"additionalProperties":False}
 MAX_VERSIONS=8
 MAX_STALE=3
+TRAINING_PROTOCOL=2
 
 def digest(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -45,17 +46,27 @@ def trial(infer, skill, case):
     if result.get("finish_reason")!="stop":
         raise RuntimeError("inference-incomplete")
     output=result.get("output")
-    return {"brief":case["brief"],"teacher":case["reference"],"student":output,"errors":assess(case["brief"],output)}
+    errors=assess(case["brief"],output)
+    first_attempt={"student":output,"errors":errors}
+    if errors and case.get("_training",False):
+        correction=prompt+"\nPremier essai : "+json.dumps(output,ensure_ascii=False)+"\nErreurs constatées : "+", ".join(errors)+". Corrige uniquement ces écarts."
+        retry=infer(correction,CAPTION_SCHEMA)
+        if retry.get("finish_reason")=="stop":
+            revised=retry.get("output")
+            revised_errors=assess(case["brief"],revised)
+            if len(revised_errors)<len(errors):
+                output,errors=revised,revised_errors
+    return {"brief":case["brief"],"teacher":case["reference"],"student":output,"errors":errors,"firstAttempt":first_attempt}
 
 def advance(course,state,infer):
-    fingerprint=digest(json.dumps(course,ensure_ascii=False,sort_keys=True))
+    fingerprint=digest(json.dumps({"course":course,"protocol":TRAINING_PROTOCOL},ensure_ascii=False,sort_keys=True))
     if state.get("courseFingerprint")!=fingerprint:
         state={"courseFingerprint":fingerprint,"course":course["id"],"model":course["model"],"harness":course["harness"],
                "skill":course["initialSkill"],"versions":[],"best":-1,"stale":0,"status":"learning"}
     if state["status"]!="learning":
         return state
     skill=state["skill"]
-    cases=[trial(infer,skill,case) for case in course["train"]]
+    cases=[trial(infer,skill,{**case,"_training":True}) for case in course["train"]]
     score=sum(not c["errors"] for c in cases)
     version={"number":len(state["versions"])+1,"skill":skill,"sha256":digest(skill),
              "score":score,"training":cases,"holdout":[]}

@@ -69,7 +69,11 @@ async function processMission(m,pool){
 
 async function main(){
  if(process.env.METAVERSE_DIRECT_GIT_DELIVERY!=='true'||!process.env.METAVERSE_CREATOR_PUSH_TOKEN||!process.env.DATABASE_URL){
-  console.log(JSON.stringify({status:'blocked',reason:'private-relay-not-configured',publicationEnabled:false}));
+  const missing=[];
+  if(process.env.METAVERSE_DIRECT_GIT_DELIVERY!=='true')missing.push('METAVERSE_DIRECT_GIT_DELIVERY');
+  if(!process.env.METAVERSE_CREATOR_PUSH_TOKEN)missing.push('METAVERSE_CREATOR_PUSH_TOKEN');
+  if(!process.env.DATABASE_URL)missing.push('DATABASE_URL');
+  console.log(JSON.stringify({status:'blocked',reason:'private-relay-not-configured',missing,publicationEnabled:false}));
   return;
  }
  if(process.env.METAVERSE_CREATOR_REPOSITORY!=='benoitlub/metaverse-creator'||process.env.METAVERSE_CREATOR_BRANCH!=='main')throw Error('destination not confirmed private');
