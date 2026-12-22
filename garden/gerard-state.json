@@ -4,16 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2026-12-22T10:12:29.703Z",
+  "lastRunAt": "2026-12-22T19:19:44.099Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-17T00:04:19.184Z",
-      "mode": "play",
-      "result": "ok",
-      "operationId": "gerard-play-1797465855442"
-    },
     {
       "at": "2026-12-17T05:51:22.808Z",
       "mode": "symbiosis",
@@ -124,17 +118,17 @@
     {
       "at": "2026-12-22T10:12:29.703Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1797934346426",
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1797934346426"
+    },
+    {
+      "at": "2026-12-22T19:19:44.099Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1797967180639",
       "result": "deferred"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-11-30T08:26:33.517Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1796027192688"
-    },
     {
       "at": "2026-11-30T09:45:06.780Z",
       "mode": "cultivate",
@@ -523,7 +517,16 @@
     },
     {
       "at": "2026-12-22T10:12:29.703Z",
-      "operationId": "gerard-cultivate-1797934346426",
+      "mode": "cultivate",
+      "seedId": "benoit-job-search",
+      "outcome": "deferred",
+      "decision": "candidatures-search-unavailable",
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1797934346426"
+    },
+    {
+      "at": "2026-12-22T19:19:44.099Z",
+      "operationId": "gerard-cultivate-1797967180639",
       "mode": "cultivate",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
@@ -536,7 +539,7 @@
     "decision": "candidatures-search-unavailable",
     "parcelId": "benoit-career",
     "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1797934346426",
+    "operationId": "gerard-cultivate-1797967180639",
     "itemCount": 0,
     "contacted": false
   }
