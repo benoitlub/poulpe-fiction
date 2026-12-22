@@ -31,9 +31,10 @@ test('a later reviewed FLUTE cover and destination become usable through data al
 test('the new main cover and Ema priority are retained without certifying a short link or bypassing rotation',()=>{
  const catalogue=structuredClone(bookCatalogue);const ema=canonicalBook('flute-et-re-flute',catalogue);
  assert.equal(ema.media.cover.approved,true);assert.match(ema.media.cover.url,/assets-import\/books\/flute-et-re-flute\.jpg$/);
- assert.equal(ema.verifiedMapping,false);assert.equal(ema.availability.status,'unconfirmed');
- assert.ok(!reviewedCandidates([],{catalogue}).some(item=>item.seedId===ema.id));
- ema.verifiedMapping=true;ema.availability.status='available'; // Simulation of future verified data, never saved to the catalogue.
+ assert.equal(ema.verifiedMapping,true);assert.equal(ema.availability.status,'available');
+ assert.equal(ema.alternateProvidedUrls[0].verifiedMapping,false); // short link still unverified
+ const unverified=structuredClone(catalogue);canonicalBook('flute-et-reflute',unverified).verifiedMapping=false;
+ assert.ok(!reviewedCandidates([],{catalogue:unverified}).some(item=>item.seedId===ema.id));
  assert.equal(reviewedCandidates([],{catalogue})[0].seedId,ema.id);
  const history=[{seedId:'flute-et-re-flute',status:'confirmed-scheduled',postId:'fixture',publicationDate:new Date().toISOString()}];
  assert.notEqual(reviewedCandidates(history,{catalogue})[0].seedId,ema.id);
@@ -81,8 +82,8 @@ test('adding a complete reviewed book is a data change; forged links/media remai
  assert.equal(evaluate({...candidate,copy:{text:'New Book https://www.amazon.fr/dp/B0H4CN5MSH'}}).status,'blocked');
 });
 test('book inventory reflects the author status correction while retaining independent quality controls',()=>{
- assert.equal(bookCatalogue.references.filter(book=>book.inScope).length,8);
- assert.equal(bookCatalogue.references.filter(book=>catalogueIssues(book).length===0).length,2);
+ assert.equal(bookCatalogue.references.filter(book=>book.inScope).length,11);
+ assert.equal(bookCatalogue.references.filter(book=>catalogueIssues(book).length===0).length,6);
  assert.ok(catalogueIssues(canonicalBook('crotte-de-nez-magique')).includes('BOOK_OUTSIDE_CAMPAIGN'));
  assert.equal(canonicalBook('kiff-et-molla').id,'kif-et-molla');
  for(const id of ['kif-et-molla','vacances-interdites']) {
@@ -107,7 +108,7 @@ test('media hierarchy uses an approved photo then connector-authorized text; man
 });
 test('a missing cover cannot consume a success or stop recovery for the next eligible book',async()=>{
  const attempted=[];
- const result=await prepareReviewedBook([],{refresh:false,publisherUrl:'https://publisher.example',
+ const result=await prepareReviewedBook([],{refresh:false,catalogue:{...bookCatalogue,references:[terra,canonicalBook('gerard-et-gerard')]},publisherUrl:'https://publisher.example',
   verifyMedia:async url=>{attempted.push(url);if(url===terra.media.cover.url)throw Error('404');return {verified:true};},
   fetchImpl:async()=>Response.json({status:'ready-for-controlled-test',topic:'book',channelId:'6ac8c8226a5c39ccb65fdbf6'})});
  assert.equal(result.seedId,'gerard-et-gerard');assert.equal(attempted.length,2);
@@ -126,7 +127,7 @@ test('two reads preserve a live author veto through an outage instead of restori
 test('fair rotation uses confirmed results, excludes nearby repetitions and preserves stable pending content',()=>{
  const first=reviewedCandidates()[0];
  assert.equal(reviewedCandidates([{...first,status:'unknown',postId:'not-proof'}])[0].harvestId,first.harvestId);
- assert.equal(reviewedCandidates([{seedId:'terra',status:'confirmed-scheduled',postId:'fixture',publicationDate:new Date().toISOString()}])[0].seedId,'gerard-et-gerard');
+ assert.notEqual(reviewedCandidates([{seedId:first.seedId,status:'confirmed-scheduled',postId:'fixture',publicationDate:new Date().toISOString()}])[0].seedId,first.seedId);
 });
 test('pilot copies are review drafts; missing availability/link/media is explicit and no image is invented',()=>{
  const pilot=prepareBookPilot();assert.equal(pilot.posts.length,3);assert.equal(pilot.publishingEnabled,false);
@@ -135,7 +136,9 @@ test('pilot copies are review drafts; missing availability/link/media is explici
  assert.ok(pilot.posts[1].blockers.includes('APPROVED_LIBRARY_PHOTO_REQUIRED'));assert.equal(pilot.posts[1].media,null);
  assert.ok(pilot.posts[2].blockers.includes('AUTHOR_TEXT_CHANNEL_OR_BOOK_PHOTO_REQUIRED'));assert.equal(pilot.posts[2].media,null);
  assert.deepEqual(pilot.posts.map(post=>post.suggestedDayOffset),[0,7,14]);
- for(const post of pilot.posts){assert.equal(post.destination,null);assert.equal(post.authorizationPolicy.externalAction,'requires-human-approval');assert.equal(post.dryRun,true);assert.ok(post.blockers.includes('DESTINATION_UNVERIFIED'));assert.ok(post.blockers.includes('COPY_REQUIRES_HUMAN_REVIEW'));}
+ for(const post of pilot.posts){assert.equal(post.destination,canonicalBook('flute-et-reflute').url);assert.equal(post.authorizationPolicy.externalAction,'requires-human-approval');assert.equal(post.dryRun,true);assert.ok(post.blockers.includes('COPY_REQUIRES_HUMAN_REVIEW'));}
+ const unconfirmed=structuredClone(bookCatalogue);canonicalBook('flute-et-reflute',unconfirmed).verifiedMapping=false;
+ for(const post of prepareBookPilot({catalogue:unconfirmed}).posts){assert.equal(post.destination,null);assert.ok(post.blockers.includes('DESTINATION_UNVERIFIED'));}
 });
 test('journal requires provider evidence and separates simulated results, measurements and KDP observations',()=>{
  const event={bookId:'terra',contentId:'fixture',channel:'instagram',receipt:{status:'confirmed-published',published:true,postId:'fixture-post',postUrl:'https://fixture.example/post'},metrics:{reach:100,clicks:2}};
@@ -146,4 +149,10 @@ test('journal requires provider evidence and separates simulated results, measur
  assert.equal(journal.entries[0].status,'published');assert.equal(journal.entries[0].metrics.clicks,2);assert.equal(journal.entries[0].kdp.sales,null);
  const next=recordKdpObservation(journal,{bookId:'terra',date:'2026-11-30',sales:1,source:'author-KDP-export',checkedAt:'2026-11-30',verified:true});
  assert.equal(next.kdpObservations[0].attributedContentId,null);assert.equal(next.entries[0].kdp.sales,null);
+});
+
+test('all four confirmed author books offer their own official cover and exact paperback URL without permission to publish',()=>{
+const expected=[['flute-et-reflute','B0HRVW1KS1'],['la-grammaire-du-reel','B0HVQ7Z5BB'],['les-chroniques-du-feuch','B0HVQ38HNN'],['carrement','B0HWYRV9C6']];
+const candidates=reviewedCandidates();
+for(const [id,asin] of expected){const b=canonicalBook(id);const c=candidates.find(x=>x.seedId===id);assert.equal(b.asin,asin);assert.equal(b.url,'https://www.amazon.fr/dp/'+asin);assert.equal(c.media.url,b.media.cover.url);assert.ok(c.copy.text.endsWith(b.url));assert.equal(c.delivery.publishingEnabled,false);assert.equal(c.approval.status,'pending');assert.equal(c.authorizationPolicy.externalAction,'requires-human-approval');}
 });
