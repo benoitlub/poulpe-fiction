@@ -6,6 +6,8 @@ on:
       - 'scripts/local-brain-test.py'
       - 'scripts/local_brain.py'
       - 'scripts/shared-brain-mission.py'
+      - 'scripts/render-ema-review.py'
+      - 'scripts/test-shared-brain-mission.py'
       - 'scripts/octopus-local-brain.py'
   schedule:
     - cron: '13 */6 * * *'
@@ -21,6 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Verify the Ema source and rejection rules
+        run: python scripts/test-shared-brain-mission.py
       - name: Install CPU inference
         run: pip install llama-cpp-python==0.3.16 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
       - uses: actions/cache@v4
@@ -52,6 +56,10 @@ jobs:
         run: python scripts/shared-brain-mission.py shared-resource-catalog.json
         env:
           LOCAL_BRAIN_MODEL: ${{ runner.temp }}/models/qwen.gguf
+      - name: Render Ema review MP4 without publishing
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python scripts/render-ema-review.py
       - name: Persist public pilot receipt
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
@@ -70,3 +78,4 @@ jobs:
           path: |
             local-brain-report.json
             shared-brain-receipt.json
+            ema-review.mp4
