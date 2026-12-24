@@ -100,9 +100,10 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
     return {
       learning: {
         ...old,
-        socialFeedback: prior ?? { status: "not-observed", source: "metricool", reason: "No verified per-post provider observations" },
+        socialFeedback: { ...(prior ?? {}), status: "not-observed", source: "metricool-connected-analytics", reason: "No verified per-post provider observations", lastAttemptAt: now, lastAttemptPeriod: snapshot?.period ?? null, lastAttemptStatus: snapshot?.status ?? "unavailable" },
+        guidance: { ...(old.guidance ?? {}), metricoolSignalsAvailable: false, performanceRankingEnabled: false },
       },
-      added: 0, seen: 0, changed: false,
+      added: 0, seen: 0, changed: true,
     };
   }
   const verified = new Map();
