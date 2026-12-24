@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "status": "candidate",
+  "issue": 339,
+  "scope": "shared-editorial",
+  "rules": [
+    "Aucune métrique inventée; citer sources et dates ou signaler inconnues.",
+    "Respecter le canon et les droits des médias.",
+    "Aucune publication ni dépense autorisée par ce catalogue.",
+    "Ne pas contourner le registre des compétences approuvées."
+  ],
+  "skills": [
+    {
+      "id": "niche_score",
+      "input": "niche",
+      "instruction": "Score sur 50 : monétisation, demande, concurrence, pérennité, difficulté. Justifier chaque note; distinguer CPM et RPM; angle sous-exploité."
+    },
+    {
+      "id": "competitor_dna",
+      "input": "channel_url",
+      "instruction": "Analyser dix vidéos documentées : durée, structure, titres, miniatures, lacune; ne pas copier."
+    },
+    {
+      "id": "title_generator",
+      "input": "concept",
+      "instruction": "Dix titres livrables : curiosité, listes, enjeux, récit, contraste; sélectionner et justifier une hypothèse CTR."
+    },
+    {
+      "id": "hook_builder",
+      "input": "title",
+      "instruction": "Accroche 0–5s, détail 5–20s, bénéfice 20–40s, relance 40–60s; adapter à la durée."
+    },
+    {
+      "id": "script_ghostwriter",
+      "input": "title",
+      "instruction": "Accroche, contexte, progression, retournement, résolution; sans remplissage."
+    },
+    {
+      "id": "thumbnail_brief",
+      "input": "title",
+      "instruction": "Fond, sujet, composition, texte maximum quatre mots, émotion, palette HEX, deux variantes avec hypothèses."
+    },
+    {
+      "id": "upload_planner",
+      "input": "niche",
+      "instruction": "Calendrier 30 jours, 2–3 vidéos par semaine, titres, formats, mots-clés, objectifs; alterner recherche et découverte."
+    },
+    {
+      "id": "channel_identity",
+      "input": "niche",
+      "instruction": "Positionnement, trois adjectifs, ton à éviter, audience, série récurrente et formule de titre."
+    },
+    {
+      "id": "seo_keyword_miner",
+      "input": "niche",
+      "instruction": "Cinq mots-clés principaux, dix longue traîne, cinq questions, trois tendances; volumes inconnus signalés."
+    },
+    {
+      "id": "partner_map",
+      "input": "channel",
+      "instruction": "Phases 0–1000, 1000–10000, 10000–100000; vérifier règles YouTube, heures éligibles et Shorts; projections non garanties."
+    }
+  ]
+}
