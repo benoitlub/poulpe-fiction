@@ -82,7 +82,7 @@ test('production prepares a sourced draft offline when the provider is unavailab
  const p=JSON.parse(await readFile(path.join(dir,'garden/gerard-metricool-prepared.json')));
  assert.ok((await readFile(path.join(dir,'network.txt'),'utf8')).trim().split('\n').every(url=>new URL(url).hostname==='commons.wikimedia.org'));
  assert.equal(p.candidate.seedId,'blacklace-dice');assert.equal(p.candidate.copy.strategy,'local-editorial-sourced');
- assert.deepEqual(p.candidate.compatibleNetworks,['instagram']);
+ assert.deepEqual(p.candidate.compatibleNetworks,['facebook','instagram']);
  assert.ok(p.candidate.media.url);
 });
 

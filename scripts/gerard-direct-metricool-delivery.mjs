@@ -18,13 +18,17 @@ export async function registerPreparedSource(candidate, {fetchImpl = fetch,
   const local = localEditorialCandidate(candidate.seedId, candidate.category);
   // Only our exact sourced local draft can be registered by this fallback.
   // Keep old text-only drafts readable. An attached image must match the exact
-  // project file, and an illustrated fallback may only target its declared network.
+  // project file. Previously prepared single-network drafts remain valid.
   const mediaUrl = candidate.media?.url;
-  const expectedNetwork = mediaUrl ? local?.compatibleNetworks[0] : 'facebook';
+  const networks = candidate.compatibleNetworks;
+  const legacyNetwork = local?.mediaStatus === 'existing-project-media' ? 'instagram' : 'facebook';
+  const allowedNetworks = Array.isArray(networks) && (mediaUrl
+    ? (networks.length === 2 && networks.includes('facebook') && networks.includes('instagram')) ||
+      (networks.length === 1 && networks[0] === legacyNetwork)
+    : networks.length === 1 && networks[0] === 'facebook');
   if (!local || local.harvestId !== candidate.harvestId || local.copy.text !== candidate.copy?.text ||
       candidate.copy.strategy !== 'local-editorial-sourced' || (candidate.parcelId && candidate.parcelId !== local.seedId) ||
-      (mediaUrl && mediaUrl !== local.media?.url) || candidate.compatibleNetworks?.length !== 1 ||
-      candidate.compatibleNetworks[0] !== expectedNetwork ||
+      (mediaUrl && mediaUrl !== local.media?.url) || !allowedNetworks ||
       (candidate.media?.sourceHarvestId && candidate.media.sourceHarvestId !== local.harvestId))
     throw new Error('PREPARED_SOURCE_NOT_VERIFIABLE');
   const response = await fetchImpl(`${String(publisherUrl).replace(/\/$/,'')}/api/garden/harvests/sync`, {
