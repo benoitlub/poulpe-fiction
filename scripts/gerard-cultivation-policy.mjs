@@ -1,12 +1,18 @@
 /** Local decisions based on recorded attempts, never invented audience results. */
 export const isJobSearchSeed = seed => seed?.templates?.some(t => t.id === 'job-search' && t.enabled !== false);
 
-/** A dated owner request gets one attempt; it cannot permanently monopolize the garden. */
+/** Persistent requests remain pending until a verified production outcome; retry at most every 12 hours. Legacy requests retain their original expiry. */
 export function pendingOwnerPriority(seeds, state = {}, now = Date.now()) {
   return seeds.find(seed => {
     const request = seed.ownerPriority;
     if (!request || isJobSearchSeed(seed)) return false;
     const start = Date.parse(request.requestedAt), end = Date.parse(request.expiresAt);
+    if (request.persistent === true) {
+      const progress = state.ownerPriorityProgress?.[seed.seedId];
+      const same = progress?.requestedAt === request.requestedAt;
+      return Number.isFinite(start) && start <= now &&
+        (!same || (progress.completed !== true && now >= Date.parse(progress.retryAt || request.requestedAt)));
+    }
     return Number.isFinite(start) && Number.isFinite(end) && start <= now && now < end &&
       end > start && end - start <= 72 * 3600000 &&
       state.ownerPriorityAttempts?.[seed.seedId] !== request.requestedAt;
