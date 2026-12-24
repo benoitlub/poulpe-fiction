@@ -1,0 +1,44 @@
+name: Gérard · Aperçu Studio TERRA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: benoitlub/blacklace-publisher-ai
+          ref: main
+          path: publisher
+          persist-credentials: false
+          sparse-checkout: |
+            public/knowledge-packs/case-studies
+            public/media/books/terra
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install local editing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+      - name: Mount and verify the TERRA preview
+        run: |
+          node scripts/gerard-terra-studio-preview.mjs \
+            publisher/public/knowledge-packs/case-studies/terra-tiktok.json \
+            'publisher/public/media/books/terra/Terra book teaser.mp4' \
+            "$RUNNER_TEMP/terra-preview"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terra-studio-preview
+          path: |
+            ${{ runner.temp }}/terra-preview/terra-preview.mp4
+            ${{ runner.temp }}/terra-preview/report.json
+          if-no-files-found: error
