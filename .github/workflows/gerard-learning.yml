@@ -15,6 +15,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      actions: write
     env:
       PUBLISHER_URL: https://blacklace-publisher-worker.benoitlubert.workers.dev
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -98,6 +99,7 @@ jobs:
           python scripts/gerard-compost-review.py "$RUNNER_TEMP/models/qwen.gguf"
 
       - name: University — one version of the editorial workshop
+        id: university
         continue-on-error: true
         timeout-minutes: 8
         working-directory: poulpe-fiction
@@ -139,3 +141,19 @@ jobs:
           if [ "$INTEGRATED" = success ] && [ "$PERSISTED" = success ]; then ok=true; fi
           node scripts/gerard-mission-queue.mjs finish "$MISSION_ID" learning "$ATTEMPT" "$ok" "workflow:$GITHUB_RUN_ID:$INTEGRATED:$PERSISTED"
 
+
+      - name: Offer an optional private recess after university
+        if: ${{ !cancelled() && github.run_attempt == 1 && steps.university.outcome == 'success' && steps.persist_learning.outcome == 'success' && vars.GERARD_SCHOOL_RECESS_ENABLED == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sub-rosa-pilot.yml --repo "$GITHUB_REPOSITORY" --ref main -f creative_cycle=play
+
+      - name: Invite Gérard II independently to the private recess
+        if: ${{ !cancelled() && github.run_attempt == 1 && steps.university.outcome == 'success' && steps.persist_learning.outcome == 'success' && vars.GERARD_SCHOOL_RECESS_ENABLED == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sub-rosa-gerard-ii.yml --repo "$GITHUB_REPOSITORY" --ref main -f creative_cycle=play
