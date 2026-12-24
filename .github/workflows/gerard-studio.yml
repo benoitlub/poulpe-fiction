@@ -6,7 +6,7 @@ on:
     paths:
       - scripts/gerard-prohibited-metricool-relay.mjs
   schedule:
-    - cron: '37 */3 * * *'
+    - cron: '37 * * * *'
   workflow_dispatch:
     inputs:
       preview_prohibited_gameplay:
