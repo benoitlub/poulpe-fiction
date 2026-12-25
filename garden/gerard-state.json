@@ -4,16 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2026-12-24T18:44:56.278Z",
+  "lastRunAt": "2026-12-25T01:20:21.749Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-19T05:10:59.992Z",
-      "mode": "cultivate",
-      "result": "deferred",
-      "operationId": "gerard-cultivate-1797657056772"
-    },
     {
       "at": "2026-12-19T12:04:54.995Z",
       "mode": "rest",
@@ -124,17 +118,17 @@
     {
       "at": "2026-12-24T18:44:56.278Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1798137893020",
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1798137893020"
+    },
+    {
+      "at": "2026-12-25T01:20:21.749Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1798161618739",
       "result": "deferred"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-12-02T15:08:16.057Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1796224095209"
-    },
     {
       "at": "2026-12-03T17:19:03.544Z",
       "mode": "cultivate",
@@ -528,7 +522,16 @@
     },
     {
       "at": "2026-12-24T18:44:56.278Z",
-      "operationId": "gerard-cultivate-1798137893020",
+      "mode": "cultivate",
+      "seedId": "benoit-job-search",
+      "outcome": "deferred",
+      "decision": "candidatures-search-unavailable",
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1798137893020"
+    },
+    {
+      "at": "2026-12-25T01:20:21.749Z",
+      "operationId": "gerard-cultivate-1798161618739",
       "mode": "cultivate",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
@@ -541,7 +544,7 @@
     "decision": "candidatures-search-unavailable",
     "parcelId": "benoit-career",
     "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1798137893020",
+    "operationId": "gerard-cultivate-1798161618739",
     "itemCount": 0,
     "contacted": false
   }
