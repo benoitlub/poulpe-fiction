@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "resourceId": "qwen3-4b-local",
+  "capability": "json.generate",
+  "status": "completed",
+  "mode": "isolated-catalog-pilot",
+  "createdAt": "2026-12-26T21:51:20.617596+00:00",
+  "catalogSha256": "8fb92bb292fd6c51b6db7ff3f72b1438d7a96b4261f16f7b0058416101ad2167",
+  "result": {
+    "output": {
+      "angle": "Une société où les humains sont programmés pour être heureux, mais leur bonheur est artificiel. Un jeune homme, désespéré par cette réalité, découvre un ancien code de programmation qui permet de 'détacher' l'esprit du système. Il commence à explorer les limites de ce pouvoir, découvrant des fragments de mémoire oubliés, des souvenirs de liberté, et des personnes qui ont tenté de s'échapper. La vidéo explore l'opposition entre l'optimisation rationnelle et l'incertitude de l'existence humaine, tout en jouant avec l'idée que le bonheur peut être une illusion.",
+      "hook": "Quand la société te dit que tu es heureux, mais que tu as oublié ce qu'est la peur."
+    },
+    "usage": {
+      "prompt_tokens": 77,
+      "completion_tokens": 186,
+      "total_tokens": 263
+    },
+    "seconds": 28.430736632999995,
+    "finish_reason": "stop"
+  },
+  "published": false
+}
