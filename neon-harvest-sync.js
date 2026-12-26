@@ -7,7 +7,28 @@
   // of any browser tab) produces genuine work that's simply never seen —
   // exactly what was happening until this module existed.
   const IMPORTED_KEY = "poulpe-fiction:neon-harvest-sync:v1";
-  const SYNC_INTERVAL_MS = 60 * 1000;
+  // Publisher creates at most one scheduled harvest every 15 minutes. A
+  // minute-by-minute browser read can keep the shared Neon compute awake.
+  const SYNC_INTERVAL_MS = 15 * 60 * 1000;
+  const POLL_KEY = "poulpe-fiction:neon-harvest-last-poll:v2";
+  const ARCHIVE_RECEIPT_KEY = "poulpe-fiction:neon-harvest-archive-receipt:v2";
+  const ARCHIVE_RECHECK_MS = 24 * 60 * 60 * 1000;
+  let lastPollAt = 0;
+  function readStored(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; }
+  }
+  function saveStored(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+  function recordPoll(now) {
+    lastPollAt = now;
+    saveStored(POLL_KEY, now);
+  }
+  function pollDue(now) {
+    const persisted = readStored(POLL_KEY);
+    const last = Math.max(lastPollAt, Number.isFinite(persisted) ? persisted : 0);
+    return !last || last > now || now - last >= SYNC_INTERVAL_MS;
+  }
 
   const text = (value) => typeof value === "string" ? value.trim() : "";
 
@@ -102,23 +123,60 @@
 
   function sync() {
     if (inFlight) return inFlight;
+    recordPoll(Date.now());
     inFlight = syncOnce().finally(() => { inFlight = null; });
     return inFlight;
   }
 
-  async function pushGardenArchive() {
+  // Keep the existing 1000-row transport boundary. Only skip an identical
+  // payload after the same server confirmed it. Changed data and failed
+  // writes are never suppressed; recheck every day even without edits.
+  async function archiveFingerprint(harvests) {
+    try {
+      if (!global.crypto?.subtle || !global.TextEncoder) return null;
+      const encoded = new global.TextEncoder().encode(JSON.stringify(harvests.slice(0, 1000)));
+      const digest = await global.crypto.subtle.digest("SHA-256", encoded);
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    } catch (_) { return null; }
+  }
+  let archiveInFlight = null;
+  async function pushArchiveOnce() {
     const harvests = global.GardenStore?.snapshot?.()?.harvests;
     if (!Array.isArray(harvests) || !harvests.length) return false;
-    return Boolean(await global.PublisherClient?.syncHarvests?.(harvests));
+    // Capture the same immutable bytes for the fingerprint and the POST.
+    const batch = JSON.parse(JSON.stringify(harvests.slice(0, 1000)));
+    const fingerprint = await archiveFingerprint(batch);
+    const server = global.PublisherClient?.base?.() || "";
+    const prior = readStored(ARCHIVE_RECEIPT_KEY);
+    const now = Date.now();
+    if (fingerprint && server && prior?.fingerprint === fingerprint && prior.server === server &&
+        Number.isFinite(prior.at) && prior.at <= now && now - prior.at < ARCHIVE_RECHECK_MS) return true;
+    const saved = Boolean(await global.PublisherClient?.syncHarvests?.(batch));
+    if (saved && fingerprint && server) saveStored(ARCHIVE_RECEIPT_KEY, { fingerprint, server, at: Date.now() });
+    return saved;
+  }
+  function pushGardenArchive() {
+    if (archiveInFlight) return archiveInFlight;
+    archiveInFlight = pushArchiveOnce().finally(() => { archiveInFlight = null; });
+    return archiveInFlight;
   }
 
   global.NeonHarvestSync = { sync, pushGardenArchive };
 
   // Paint the cockpit before starting network and storage-heavy work.
-  const refresh = () => { if (!global.document?.hidden) void sync().catch(() => {}); };
+  let startupArchiveAttempted = false;
+  const refresh = () => {
+    if (global.document?.hidden) return;
+    if (!startupArchiveAttempted) {
+      startupArchiveAttempted = true;
+      void pushGardenArchive().catch(() => {});
+    }
+    if (pollDue(Date.now())) void sync().catch(() => {});
+  };
   const start = () => {
-    global.setTimeout(() => { void pushGardenArchive().catch(() => {}); refresh(); }, 1200);
+    global.setTimeout(refresh, 1200);
     global.setInterval(refresh, SYNC_INTERVAL_MS);
+    global.document?.addEventListener?.("visibilitychange", refresh);
   };
   if (global.document?.readyState === "complete") start();
   else global.addEventListener("load", start, { once: true });
