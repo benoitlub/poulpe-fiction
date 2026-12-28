@@ -5,14 +5,14 @@ on:
       creative_cycle:
         description: 'Optional personal visit; none is presence only'
         type: choice
-        options: [none, dream, play]
+        options: [none, dream, play, invitation, studio, writing, motion, sculpture]
         default: none
 permissions:
   contents: read
   id-token: write
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.creative_cycle == 'none' || inputs.creative_cycle == 'dream' || inputs.creative_cycle == 'play')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -73,3 +73,64 @@ jobs:
         env:
           CREATIVE_CYCLE: ${{ inputs.creative_cycle }}
         run: python scripts/gerard-sub-rosa-visit.py "$CREATIVE_CYCLE" "$RUNNER_TEMP/models/qwen.gguf" "Gérard II"
+
+  private_studio:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && contains(fromJSON('["invitation","studio","writing","motion","sculpture"]'), inputs.creative_cycle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: gate
+        env:
+          MODE: ${{ inputs.creative_cycle }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == invitation ]]; then
+            ready=true
+          else
+            ready="$(python scripts/club/sub-rosa-studio.py eligible)"
+          fi
+          [[ "$ready" == true || "$ready" == false ]]
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          path: ${{ runner.temp }}/models/qwen.gguf
+          key: qwen3-4b-q4km-bc640142-v1
+      - name: Prepare local tools without identity
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/models"
+          model="$RUNNER_TEMP/models/qwen.gguf"
+          if [[ ! -f "$model" ]]; then
+            curl --fail --silent --show-error --retry 2 -L --proto '=https' --proto-redir '=https' --max-time 600 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf' -o "$model"
+          fi
+          echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $model" | sha256sum -c -
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install 'Pillow==11.3.0' 'llama-cpp-python==0.3.16' --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+          cp scripts/gerard-private-motion.py scripts/club/
+      - name: Private visit
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          MODE: ${{ inputs.creative_cycle }}
+        run: |
+          set -euo pipefail
+          model="$RUNNER_TEMP/models/qwen.gguf"
+          case "$MODE" in
+            invitation) python scripts/club/sub-rosa-invitation.py reconsider "$model";;
+            writing) python scripts/club/sub-rosa-atelier.py visit "$model";;
+            studio|motion|sculpture) python "scripts/club/sub-rosa-$MODE.py" visit "$model";;
+            *) exit 1;;
+          esac
