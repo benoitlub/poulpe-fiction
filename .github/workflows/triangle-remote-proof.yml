@@ -18,10 +18,10 @@ jobs:
           persist-credentials: false
       - name: Validate only the explicit zero-cost private job
         run: node scripts/request-shared-creative.mjs proof/triangle-remote-job.json
-      - name: Submit once and dispatch through the existing authorized relay
+      - name: Submit once; private Met workflow starts on receipt
         env:
           METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "$METAVERSE_CREATOR_PUSH_TOKEN" ]]; then echo "Existing relay token unavailable; no dispatch"; exit 1; fi
-          node scripts/request-shared-creative.mjs proof/triangle-remote-job.json --dispatch
+          if [[ -z "$METAVERSE_CREATOR_PUSH_TOKEN" ]]; then echo "Existing relay token unavailable; no submission"; exit 1; fi
+          node scripts/request-shared-creative.mjs proof/triangle-remote-job.json --submit

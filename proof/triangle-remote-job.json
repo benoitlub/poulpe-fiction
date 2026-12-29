@@ -1,6 +1,6 @@
 {
   "contract": "shared-creative-geometry-v1",
-  "id": "poulpe-remote-proof-20261229",
+  "id": "poulpe-auto-proof-20261229",
   "origin": "poulpe-fiction",
   "capability": "geometry.sculta-finished",
   "visibility": "private",
@@ -9,7 +9,7 @@
   "inputs": [
     {
       "role": "script",
-      "path": "studio/creative-inputs/poulpe-remote-proof-20261229/probe.sculta",
+      "path": "studio/creative-inputs/poulpe-auto-proof-20261229/probe.sculta",
       "sha256": "08b8b7451476b93bf5d7a2bd3ab74ff705b225e5f04bf95f373180a6ba2a4c33"
     }
   ]
