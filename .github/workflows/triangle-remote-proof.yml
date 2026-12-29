@@ -1,0 +1,27 @@
+name: One private cross-engine geometry proof
+on:
+  push:
+    branches:
+      - 'proof/triangle-remote-poulpe-20261229'
+    paths:
+      - 'proof/triangle-remote-job.json'
+permissions:
+  contents: read
+jobs:
+  relay:
+    if: github.repository == 'benoitlub/poulpe-fiction' && github.ref == 'refs/heads/proof/triangle-remote-poulpe-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate only the explicit zero-cost private job
+        run: node scripts/request-shared-creative.mjs proof/triangle-remote-job.json
+      - name: Submit once and dispatch through the existing authorized relay
+        env:
+          METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$METAVERSE_CREATOR_PUSH_TOKEN" ]]; then echo "Existing relay token unavailable; no dispatch"; exit 1; fi
+          node scripts/request-shared-creative.mjs proof/triangle-remote-job.json --dispatch
