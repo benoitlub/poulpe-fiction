@@ -11,25 +11,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: Read and verify one private result without publishing it
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test scripts/test-fetch-shared-creative.mjs
+      - name: Receive the actual private result through contents-only access
         env:
           METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
-        run: |
-          set -euo pipefail
-          [[ -n "$METAVERSE_CREATOR_PUSH_TOKEN" ]]
-          mkdir -p "$RUNNER_TEMP/creative-proof"
-          code=$(curl -sS --max-time 15 -o "$RUNNER_TEMP/creative-proof/meta.json" -w '%{http_code}' -H "Authorization: Bearer $METAVERSE_CREATOR_PUSH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/benoitlub/metaverse-creator/actions/artifacts/18161757144')
-          if [[ "$code" != "200" ]]; then echo "Private result metadata inaccessible to existing relay (HTTP $code)"; exit 1; fi
-          jq -e '.id==18161757144 and .expired==false and .digest=="sha256:9b4acfa9a3643849f640c6ad880c337917f5454e33ed98f99fc09bda37e2a1e4"' "$RUNNER_TEMP/creative-proof/meta.json" >/dev/null
-          curl -fsSL --max-time 30 --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $METAVERSE_CREATOR_PUSH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/benoitlub/metaverse-creator/actions/artifacts/18161757144/zip' -o "$RUNNER_TEMP/creative-proof/result.zip"
-          echo "9b4acfa9a3643849f640c6ad880c337917f5454e33ed98f99fc09bda37e2a1e4  $RUNNER_TEMP/creative-proof/result.zip" | sha256sum -c >/dev/null
-          python - <<'PY'
-          import hashlib,json,os,zipfile,struct
-          with zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'creative-proof','result.zip')) as z:
-              r=json.loads(z.read('receipt.json'))
-              assert r['id']=='publisher-auto-proof-20261229' and r['outputVerified'] and r['visibility']=='private' and not r['publicationEnabled']
-              for f in r['files']:
-                  b=z.read(f['file']);assert len(b)==f['size'] and hashlib.sha256(b).hexdigest()==f['sha256']
-              b=z.read('sculpture-sonore.glb');magic,version,length=struct.unpack_from('<4sII',b);assert magic==b'glTF' and version==2 and length==len(b)
-          print("Private result archive and all output files retrieved and verified by the authorized caller; no artifact published.")
-          PY
+        run: node scripts/fetch-shared-creative.mjs publisher-auto-proof-20261229 "$RUNNER_TEMP/private-received"
