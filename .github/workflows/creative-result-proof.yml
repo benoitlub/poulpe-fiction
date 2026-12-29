@@ -18,4 +18,4 @@ jobs:
       - name: Receive the actual private result through contents-only access
         env:
           METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
-        run: node scripts/fetch-shared-creative.mjs publisher-auto-proof-20261229 "$RUNNER_TEMP/private-received"
+        run: node scripts/fetch-shared-creative.mjs poulpe-auto-proof-20261229 "$RUNNER_TEMP/private-received"
