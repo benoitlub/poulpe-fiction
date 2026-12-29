@@ -1,0 +1,30 @@
+name: Private Publisher via Poulpe proof
+on:
+  push:
+    branches: ['proof/publisher-via-poulpe-20261229']
+    paths: ['.github/workflows/publisher-via-poulpe-proof.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    if: github.repository == 'benoitlub/poulpe-fiction' && github.ref == 'refs/heads/proof/publisher-via-poulpe-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: benoitlub/blacklace-publisher-ai
+          ref: cf3c399ada2b2993b8c034e7e49203bdaedaa873
+          path: _publisher-proof
+          sparse-checkout: proof/triangle-remote-job.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Validate Publisher descriptor from its pinned source
+        run: node scripts/request-shared-creative.mjs _publisher-proof/proof/triangle-remote-job.json
+      - name: Submit once via the existing private relay
+        env:
+          METAVERSE_CREATOR_PUSH_TOKEN: ${{ secrets.METAVERSE_CREATOR_PUSH_TOKEN }}
+        run: node scripts/request-shared-creative.mjs _publisher-proof/proof/triangle-remote-job.json --submit
