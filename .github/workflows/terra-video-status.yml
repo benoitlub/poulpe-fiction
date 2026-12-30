@@ -33,7 +33,9 @@ jobs:
             -H "Authorization: Bearer $BUFFER_DRAFT_WRITE_TOKEN" \
             "$PUBLISHER_URL/api/social/transports/buffer/terra-video/status")
           if [[ "$http" != 200 ]]; then
-            echo "TERRA status endpoint unavailable: HTTP $http"
+            # Keep the error visible but never print the response body or tokens.
+            reason=$(jq -er 'if .status == "unavailable" and (.reason == "missing-provider-or-db" or .reason == "database-read-failed") then .reason else "unverified" end' /tmp/terra-status.json 2>/dev/null || printf '%s' unverified)
+            echo "TERRA status endpoint unavailable: HTTP $http ($reason)"
             exit 1
           fi
           jq '{status,checkedAt,posts:[.posts[]|{network,postId,reservationStatus,providerStatus,delivery,dueAt,videoVerified,publicUrl}]}' /tmp/terra-status.json
