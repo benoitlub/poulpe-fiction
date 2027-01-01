@@ -11,7 +11,7 @@ permissions:
 jobs:
   catalogue:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,3 +25,15 @@ jobs:
           npm view ruflo@3.88.10 --json > ruflo-metadata.json || { cat ruflo-metadata.json; exit 1; }
           node -e 'const m=require("./ruflo-metadata.json"); if(m.version!=="3.88.10" || !(m.dist?.integrity || m["dist.integrity"])) process.exit(1)'
           node -e 'const m=require("./ruflo-metadata.json"); console.log(JSON.stringify({name:m.name,version:m.version,license:m.license,repository:m.repository,integrity:m.dist?.integrity,engines:m.engines,scripts:m.scripts,dependencies:m.dependencies},null,2))'
+
+      - name: Resolve and audit isolated dependency tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/ruflo-lab"
+          cd "$RUNNER_TEMP/ruflo-lab"
+          npm init -y >/dev/null
+          npm install --package-lock-only --ignore-scripts --no-fund --save-exact ruflo@3.88.10
+          node -e 'const p=require("./package-lock.json").packages["node_modules/ruflo"]; if(p.integrity!=="sha512-JAoQx7CLV7CsYKQ1zucxFitTQ4knJleJ6MZRo9zrhDvFxNtQ3cY4GyDEg/PCvaW2L9LnMJEmiiWc302zbMtFqA==") process.exit(1)'
+          npm audit --audit-level=high
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm ls --depth=1
+          node -e 'const p=require("./node_modules/ruflo/package.json"); console.log(JSON.stringify({version:p.version,bin:p.bin},null,2))'
