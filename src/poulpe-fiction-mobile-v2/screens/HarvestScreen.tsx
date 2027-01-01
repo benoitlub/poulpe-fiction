@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FC } from "react";
 import "../styles/html-harvest.css";
 import { HarvestActions } from "../components/HarvestActions";
+import { GazetteOwnerTest } from "../components/GazetteOwnerTest";
 import { ReadableHarvest, plainHarvestText } from "../components/ReadableHarvest";
 import { restoreAllGardenHarvests } from "../runtime/restoreGardenHarvest";
 import type { HarvestBundle, HarvestStatus } from "../types";
@@ -327,6 +328,7 @@ function PrivateHarvests() {
         <>
           <p className="pf-meta">{items.length} récolte(s) récente(s) du serveur</p>
           <button className="pf-btn" type="button" onClick={() => setSession(null)}>Fermer l’accès aux récoltes</button>
+          {session && <GazetteOwnerTest credential={session.credential} expiresAt={session.expiresAt} />}
           <section className="pf-card" aria-label="Parcelle Candidatures" style={{ marginTop: 8 }}>
             <h3 className="pf-harvest-title">Candidatures</h3>
             <p className="pf-meta">Brouillons à relire · Envoi après validation</p>
