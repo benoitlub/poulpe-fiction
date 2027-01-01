@@ -4,6 +4,7 @@ import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {preparePublisherTools} from "./gerard-tool-preparation.mjs";
 import {reviewScene} from "./metaverse-local-review.mjs";
+import {metaverseIntakeFailureCode} from "./gerard-db-diagnostics.mjs";
 export async function loadPrivateState(env=process.env,request=fetch){
  const target=env.METAVERSE_CREATOR_REPOSITORY,branch=env.METAVERSE_CREATOR_BRANCH||"main",token=env.METAVERSE_CREATOR_PUSH_TOKEN;
  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(target??"")||!token)throw Error("Private Metaverse access not configured");
@@ -55,4 +56,4 @@ async function main(){
  const {Pool}=require("pg");const pool=new Pool({connectionString:process.env.DATABASE_URL});
  try{console.log(JSON.stringify(await intake(pool,state)));}finally{await pool.end();}
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)main().catch(e=>{console.error("Metaverse intake failed ("+metaverseIntakeFailureCode(e)+"); no success recorded.");process.exitCode=1;});

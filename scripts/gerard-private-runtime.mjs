@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import { summarizeCycleResult } from "./gerard-state-summary.mjs";
+import { privateRuntimeFailureCode } from "./gerard-db-diagnostics.mjs";
 
 const schema = "gerard-private-runtime-v1";
 const safeName = name => /^[a-z0-9][a-z0-9-]*\.json$/.test(name);
@@ -165,8 +166,8 @@ async function main() {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch(error => {
-    const conflict = /^tentacle-state-conflict:[a-z0-9-]+\.json$/.test(error?.message ?? "") ? error.message : null;
-    console.error(conflict ?? "Private runtime persistence failed; refusing public state commit. See the private database configuration.");
+    const code = privateRuntimeFailureCode(error);
+    console.error("Private runtime persistence failed (" + code + "); refusing public state commit. See the private database configuration.");
     process.exitCode = 1;
   });
 }
