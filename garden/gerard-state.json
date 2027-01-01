@@ -4,16 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2027-01-01T06:53:32.114Z",
+  "lastRunAt": "2027-01-01T17:23:44.069Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-19T17:03:42.604Z",
-      "mode": "cultivate",
-      "result": "deferred",
-      "operationId": "gerard-cultivate-1797699819284"
-    },
     {
       "at": "2026-12-19T21:17:33.539Z",
       "mode": "cultivate",
@@ -125,17 +119,17 @@
     {
       "at": "2027-01-01T06:53:32.114Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1798786409041",
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1798786409041"
+    },
+    {
+      "at": "2027-01-01T17:23:44.069Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1798824220342",
       "result": "deferred"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-12-03T20:33:53.659Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1796330033108"
-    },
     {
       "at": "2026-12-03T21:30:59.969Z",
       "mode": "cultivate",
@@ -532,7 +526,16 @@
     },
     {
       "at": "2027-01-01T06:53:32.113Z",
-      "operationId": "gerard-cultivate-1798786409041",
+      "mode": "cultivate",
+      "seedId": "benoit-job-search",
+      "outcome": "deferred",
+      "decision": "candidatures-search-unavailable",
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1798786409041"
+    },
+    {
+      "at": "2027-01-01T17:23:44.069Z",
+      "operationId": "gerard-cultivate-1798824220342",
       "mode": "cultivate",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
@@ -545,7 +548,7 @@
     "decision": "candidatures-search-unavailable",
     "parcelId": "benoit-career",
     "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1798786409041",
+    "operationId": "gerard-cultivate-1798824220342",
     "itemCount": 0,
     "contacted": false
   }
