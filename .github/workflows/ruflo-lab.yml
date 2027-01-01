@@ -22,6 +22,6 @@ jobs:
       - run: node experiments/ruflo/validate.mjs
       - name: Inspect candidate package metadata without installing
         run: |
-          npm view ruflo@3.88.10 name version license repository dist.integrity engines scripts dependencies --json > ruflo-metadata.json
-          node -e 'const m=require("./ruflo-metadata.json"); if(m.version!=="3.88.10" || !m.dist?.integrity) process.exit(1)'
-          cat ruflo-metadata.json
+          npm view ruflo@3.88.10 --json > ruflo-metadata.json || { cat ruflo-metadata.json; exit 1; }
+          node -e 'const m=require("./ruflo-metadata.json"); if(m.version!=="3.88.10" || !(m.dist?.integrity || m["dist.integrity"])) process.exit(1)'
+          node -e 'const m=require("./ruflo-metadata.json"); console.log(JSON.stringify({name:m.name,version:m.version,license:m.license,repository:m.repository,integrity:m.dist?.integrity,engines:m.engines,scripts:m.scripts,dependencies:m.dependencies},null,2))'
