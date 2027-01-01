@@ -14,8 +14,12 @@ const base="https://blacklace-publisher-worker.benoitlubert.workers.dev";
 const response=(status,data)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json"}});
 const accepting=()=>response(200,{status:"accepting",consentVersion:"blacklace-gazette-consent-v1"});
 const sent=()=>response(200,{status:"confirmation-sent"});
-const fixture=(replies)=>{
-  const calls=[]; let tokens=0;
+const issueId="blacklace-gazette-2027-01-01-v2";
+const issueAccepting=(id=issueId)=>response(200,{status:"accepting",consentVersion:"blacklace-gazette-consent-v1",issueId:id});
+const issueSent=()=>response(200,{status:"sent"});
+const clock=()=>Date.parse("2027-01-01T10:00:00Z");
+const fixture=(replies,allowIssue=false)=>{
+  const calls=[]; let tokens=0,issues=0;
   const fetcher=async(url,opts)=>{
     calls.push({url,opts});
     if(calls.length===1){
@@ -27,8 +31,12 @@ const fixture=(replies)=>{
       assert.equal(url,base+"/api/gerard/newsletter/dispatch");
       assert.equal(opts.method,"POST");
       assert.equal(opts.headers.Authorization,"Bearer fixture-only");
-      assert.deepEqual(JSON.parse(opts.body),{mode:"confirmation"});
-      assert.doesNotMatch(opts.body,/recipient|issue|cc|bcc|address/i);
+      const parsed=JSON.parse(opts.body);
+      if(parsed.mode==="issue"){
+        assert.ok(allowIssue,"edition forbidden in this fixture");assert.equal(++issues,1,"only one edition attempt");
+        assert.deepEqual(parsed,{mode:"issue",issueId});
+      }else assert.deepEqual(parsed,{mode:"confirmation"});
+      assert.doesNotMatch(opts.body,/recipient|cc|bcc|address/i);
     }
     assert.equal(opts.redirect,"error");
     assert.equal(opts.credentials,"omit");
@@ -37,7 +45,7 @@ const fixture=(replies)=>{
     if(next instanceof Error)throw next;
     return next;
   };
-  return {calls,opts:{env,readEvent,getToken:async()=>{tokens++;return"fixture-only"},fetcher},tokenCount:()=>tokens};
+  return {calls,opts:{env,readEvent,clock,getToken:async()=>{tokens++;return"fixture-only"},fetcher},tokenCount:()=>tokens};
 };
 test("guard refuses local, push, dispatch, wrong ref/workflow/schedule and reruns without network",async()=>{
   for(const [key,value] of [
@@ -85,4 +93,36 @@ test("production entry point attaches before empty outbox early return; workflow
   assert.match(workflow,/cron: '7 \*\/3 \* \* \*'/);
   assert.match(workflow,/run: node scripts\/gerard-autonomous-mail\.mjs/);
   assert.doesNotMatch(workflow,/gerard-gazette-confirmations|scripts\/gerard-autonomous-mail\.mjs["']/);
+});
+
+test("approved v2 only: after two safe confirmations, exactly one edition attempt",async()=>{
+ const f=fixture([issueAccepting(),sent(),sent(),issueSent()],true);
+ assert.deepEqual(await processGazetteConfirmations(f.opts),{status:"confirmation-pass-complete",sent:2,attempts:2,issueStatus:"sent",issueSent:1,issueAttempts:1});
+ assert.deepEqual(f.calls.slice(1).map(c=>JSON.parse(c.opts.body).mode),["confirmation","confirmation","issue"]);
+ assert.equal(f.tokenCount(),1);
+});
+test("no pending confirmation: approved v2 may ask once, server can return no eligible or cap, no retry",async()=>{
+ const f=fixture([issueAccepting(),response(200,{status:"no-eligible-or-cap"}),response(200,{status:"no-eligible-or-cap"})],true);
+ assert.deepEqual(await processGazetteConfirmations(f.opts),{status:"no-eligible-or-cap",sent:0,attempts:1,issueStatus:"no-eligible-or-cap",issueSent:0,issueAttempts:1});
+ assert.equal(f.calls.length,3);
+});
+test("never issue on missing, wrong, stale approval or unsafe confirmation result",async()=>{
+ for(const a of [accepting(),issueAccepting("blacklace-gazette-2027-01-01-v1"),issueAccepting("any-other")]){
+  const f=fixture([a,sent(),sent()]);
+  assert.deepEqual(await processGazetteConfirmations(f.opts),{status:"confirmation-pass-complete",sent:2,attempts:2});
+ }
+ const f=fixture([issueAccepting(),sent(),sent()]);
+ assert.deepEqual(await processGazetteConfirmations({...f.opts,clock:()=>Date.parse("2027-01-08T23:00:00Z")}),{status:"confirmation-pass-complete",sent:2,attempts:2});
+ for(const uncertain of [new Error("timeout"),response(502,{status:"delivery-unknown-no-retry"}),response(503,{status:"closed"}),response(401,{status:"unauthorized"})]){
+  const f=fixture([issueAccepting(),uncertain]);
+  const result=await processGazetteConfirmations(f.opts);
+  assert.equal(result.issueAttempts,undefined);assert.equal(f.calls.length,2);
+ }
+});
+test("edition ambiguity, consent withdrawn, expired approval, or provider error never retries or claims sent",async()=>{
+ for(const outcome of [new Error("timeout"),response(502,{status:"delivery-unknown-no-retry"}),response(200,{status:"consent-withdrawn"}),response(409,{status:"edition-not-approved-or-expired"}),response(503,{status:"gmail-sender-unverified"}),response(200,{status:"other"})]){
+  const f=fixture([issueAccepting(),response(200,{status:"no-eligible-or-cap"}),outcome],true);
+  const result=await processGazetteConfirmations(f.opts);
+  assert.equal(result.issueAttempts,1);assert.equal(result.issueSent,0);assert.equal(f.calls.length,3);
+ }
 });
