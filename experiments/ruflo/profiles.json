@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "rufloVersion": "3.88.10",
+  "maxConcurrent": 6,
+  "profiles": [
+    {
+      "id": "observation",
+      "team": "curiosite",
+      "role": "observation"
+    },
+    {
+      "id": "questionnement",
+      "team": "curiosite",
+      "role": "questionnement"
+    },
+    {
+      "id": "veille",
+      "team": "curiosite",
+      "role": "veille"
+    },
+    {
+      "id": "analogie",
+      "team": "curiosite",
+      "role": "analogie"
+    },
+    {
+      "id": "exploration",
+      "team": "curiosite",
+      "role": "exploration"
+    },
+    {
+      "id": "synthese",
+      "team": "curiosite",
+      "role": "synthese"
+    },
+    {
+      "id": "narration",
+      "team": "creation",
+      "role": "narration"
+    },
+    {
+      "id": "design",
+      "team": "creation",
+      "role": "design"
+    },
+    {
+      "id": "prototypage",
+      "team": "creation",
+      "role": "prototypage"
+    },
+    {
+      "id": "musique",
+      "team": "creation",
+      "role": "musique"
+    },
+    {
+      "id": "jeu",
+      "team": "creation",
+      "role": "jeu"
+    },
+    {
+      "id": "imagination",
+      "team": "creation",
+      "role": "imagination"
+    },
+    {
+      "id": "architecture",
+      "team": "technique",
+      "role": "architecture"
+    },
+    {
+      "id": "code",
+      "team": "technique",
+      "role": "code"
+    },
+    {
+      "id": "donnees",
+      "team": "technique",
+      "role": "donnees"
+    },
+    {
+      "id": "automatisation",
+      "team": "technique",
+      "role": "automatisation"
+    },
+    {
+      "id": "integration",
+      "team": "technique",
+      "role": "integration"
+    },
+    {
+      "id": "performance",
+      "team": "technique",
+      "role": "performance"
+    },
+    {
+      "id": "verification",
+      "team": "critique",
+      "role": "verification"
+    },
+    {
+      "id": "tests",
+      "team": "critique",
+      "role": "tests"
+    },
+    {
+      "id": "securite",
+      "team": "critique",
+      "role": "securite"
+    },
+    {
+      "id": "contre-exemple",
+      "team": "critique",
+      "role": "contre-exemple"
+    },
+    {
+      "id": "ethique",
+      "team": "critique",
+      "role": "ethique"
+    },
+    {
+      "id": "evaluation",
+      "team": "critique",
+      "role": "evaluation"
+    },
+    {
+      "id": "memoire",
+      "team": "apprentissage",
+      "role": "memoire"
+    },
+    {
+      "id": "classification",
+      "team": "apprentissage",
+      "role": "classification"
+    },
+    {
+      "id": "retrospective",
+      "team": "apprentissage",
+      "role": "retrospective"
+    },
+    {
+      "id": "transfert",
+      "team": "apprentissage",
+      "role": "transfert"
+    },
+    {
+      "id": "pedagogie",
+      "team": "apprentissage",
+      "role": "pedagogie"
+    },
+    {
+      "id": "metacognition",
+      "team": "apprentissage",
+      "role": "metacognition"
+    }
+  ],
+  "policy": {
+    "externalActions": false,
+    "paidCalls": false,
+    "personalMemoryWrites": false
+  }
+}
