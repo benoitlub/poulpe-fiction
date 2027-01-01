@@ -36,8 +36,11 @@ test("replaying the same provider snapshot does not duplicate evidence", () => {
 test("provider data missing does not erase verified evidence", () => {
   const first = applyMetricoolFeedback(previous, snapshot, { now: timestamp });
   const second = applyMetricoolFeedback(first.learning, { status: "unavailable", posts: [] });
-  assert.equal(second.changed, false);
+  assert.equal(second.changed, true);
   assert.deepEqual(second.learning.socialFeedback, first.learning.socialFeedback);
+  assert.equal(second.learning.guidance.metricoolFreshSignalsAvailable,false);
+  assert.equal(second.learning.guidance.metricoolReadStatus,"unavailable");
+  assert.equal(applyMetricoolFeedback(second.learning,{status:"unavailable",posts:[]}).changed,false);
 });
 
 test("uncertified or malformed rows cannot become measured evidence", () => {
@@ -70,4 +73,16 @@ test("editorial trials retain the first attributed snapshot in the 72–96 hour 
   assert.deepEqual(applyMetricoolFeedback(learning, snapshot).learning.editorialTrials, learning.editorialTrials);
   snapshot.checkedAt = "2026-12-04T11:59:59Z";
   assert.deepEqual(applyMetricoolFeedback(old, snapshot).learning.editorialTrials, []);
+});
+
+test("historical feedback stays usable but does not become fresh after quota exhaustion", () => {
+  const prior = {...previous, delivery:{status:"quota-exhausted", reason:"MONTHLY_LIMIT_REACHED"}};
+  const r = applyMetricoolFeedback(prior, snapshot, {now:"2027-01-01T10:00:00Z"});
+  assert.equal(r.learning.socialFeedback.snapshotFreshness,"historical");
+  assert.equal(r.learning.guidance.metricoolSignalsAvailable,true);
+  assert.equal(r.learning.guidance.metricoolFreshSignalsAvailable,false);
+  assert.equal(r.learning.delivery.status,"quota-exhausted");
+  assert.equal(r.learning.socialFeedback.posts[0].observedAt,snapshot.checkedAt);
+  assert.equal(r.learning.socialFeedback.posts[0].integratedAt,"2027-01-01T10:00:00Z");
+  assert.equal(r.learning.guidance.performanceRankingEnabled,false);
 });

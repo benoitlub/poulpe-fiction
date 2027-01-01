@@ -49,10 +49,17 @@ export async function runDirectMetricoolDelivery(prepared, receipt, {
   if (!directMetricoolEnabled(enabled)) return {status:'direct-publishing-disabled',attempted:false};
   const candidate = prepared?.candidate;
   const age = now-Date.parse(prepared?.preparedAt);
+  const mission = metricoolMission(candidate);
+  const brandId = mission?.context.metadata.socialPublication.brandId;
   if (!candidate?.harvestId || !Number.isFinite(age) || age<0 || age>=86400000 ||
       candidate.copy?.strategy === 'local-editorial' ||
-      /420[^a-z0-9]*dice/i.test([candidate.seedId,candidate.title].join(' ')) || !metricoolMission(candidate))
+      /420[^a-z0-9]*dice/i.test([candidate.seedId,candidate.title].join(' ')) || !mission)
     return {status:'not-eligible',attempted:false};
+  // A verified monthly block applies only to its own destination, including a
+  // different draft for the same brand. Never switch brands to evade it.
+  if (receipt?.quotaBrandId === brandId && receipt.status === 'deferred' &&
+      receipt.reason === 'MONTHLY_LIMIT_REACHED' && now < Date.parse(receipt.retryAt))
+    return {status:'deferred',reason:receipt.reason,retryAt:receipt.retryAt,attempted:false,quotaBrandId:brandId};
   if (receipt?.harvestId === candidate.harvestId) {
     if (consumedDirectReceipt(receipt)) return {status:'already-handed-off',attempted:false,confirmationRequired:receipt.status === 'confirmation-required'};
     if (now<Date.parse(receipt.retryAt)) return {status:'deferred',reason:receipt.reason,retryAt:receipt.retryAt,attempted:false};
@@ -75,6 +82,19 @@ export async function runDirectMetricoolDelivery(prepared, receipt, {
     postId:handoff.postId ?? null,publicationDate:handoff.publicationDate ?? null,
     scheduled:handoff.scheduled === true,published:handoff.published === true,
     stage:handoff.stage ?? null,reason:handoff.reason ?? null,attemptedAt:new Date(now).toISOString()};
+  // A verified pre-write monthly quota refusal is not an uncertain write.
+  // Wait conservatively until UTC midnight after the local calendar month
+  // ends (Europe/Madrid and Europe/Paris); the server will recheck real usage.
+  if (handoff.status === 'quota-exhausted' && handoff.stage === 'verified-budget' &&
+      handoff.reason === 'MONTHLY_LIMIT_REACHED' && handoff.budget?.verified === true &&
+      handoff.budget.allowed === false && !handoff.postId && !handoff.scheduled && !handoff.published) {
+    const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'numeric'}).formatToParts(new Date(now));
+    const year = Number(parts.find(p=>p.type==='year')?.value);
+    const month = Number(parts.find(p=>p.type==='month')?.value);
+    saved.status='deferred';
+    saved.quotaBrandId=brandId;
+    saved.retryAt=new Date(Date.UTC(year,month,1)).toISOString();
+  }
   // An ID/accepted mission alone is not confirmation. Match the builder's contract.
   saved.scheduled= saved.scheduled && handoff.status === 'confirmed-scheduled' && Boolean(saved.postId);
   saved.published= saved.published && handoff.status === 'confirmed-published' && Boolean(saved.postId);
@@ -82,7 +102,7 @@ export async function runDirectMetricoolDelivery(prepared, receipt, {
     saved.status='confirmation-required';
   if (!saved.scheduled && !saved.published && !['blocked','rejected','deferred'].includes(saved.status)) saved.status='confirmation-required';
   saved.confirmationRequired=['confirmation-required','pending','unknown'].includes(saved.status);
-  if (Number.isFinite(handoff.retryAfterSeconds) && handoff.retryAfterSeconds>0)
+  if (!saved.retryAt && Number.isFinite(handoff.retryAfterSeconds) && handoff.retryAfterSeconds>0)
     saved.retryAt=new Date(now+handoff.retryAfterSeconds*1000).toISOString();
   await persist(saved);
   return {...saved,attempted};

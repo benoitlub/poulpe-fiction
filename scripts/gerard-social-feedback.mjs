@@ -23,14 +23,15 @@ function isTestPost(text) {
   return /^(?:test de transmission|test technique|test publication)\b/i.test(String(text || "").trim());
 }
 
-function metricObservation(post, now) {
+function metricObservation(post, checkedAt, integratedAt) {
   const metrics = {};
   for (const key of ["views", "fullVideoWatchedRate", "reach", "interactions", "comments", "likes", "shares", "reactions", "saves", "linkClicks", "engagementPerThousand"]) {
     const value = nonnegativeMetric(post?.metrics?.[key]);
     if (value !== null) metrics[key] = value;
   }
   return {
-    observedAt: now,
+    observedAt: checkedAt,
+    integratedAt,
     kind: "metricool-post-measurement",
     source: "metricool-connected-analytics",
     network: post.network,
@@ -97,20 +98,29 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
   const prior = old.socialFeedback || null;
   if (snapshot?.status !== "available" || snapshot?.source !== "metricool-connected-analytics" ||
       !Array.isArray(snapshot?.posts) || !snapshot.posts.length) {
+    // Keep the entire earlier observation; only mark the current read as
+    // unavailable (and explicitly not fresh). No measurement is fabricated.
+    const guidance = {...old.guidance, metricoolFreshSignalsAvailable: false, metricoolReadStatus: "unavailable"};
     return {
       learning: {
         ...old,
+        guidance,
         socialFeedback: prior ?? { status: "not-observed", source: "metricool", reason: "No verified per-post provider observations" },
       },
-      added: 0, seen: 0, changed: false,
+      added: 0, seen: 0,
+      changed: old.guidance?.metricoolFreshSignalsAvailable !== false || old.guidance?.metricoolReadStatus !== "unavailable" || !prior,
     };
   }
+  // A historical observation remains useful even while publishing is blocked;
+  // never turn a learning cycle timestamp into a new provider measurement.
+  const ageMs = Date.parse(now) - Date.parse(snapshot.checkedAt);
+  const freshness = !Number.isFinite(ageMs) || ageMs < 0 ? 'unknown' : ageMs <= 48 * 3600000 ? 'recent' : 'historical';
   const verified = new Map();
   for (const post of snapshot.posts) {
     if (post?.verified !== true || !["facebook", "instagram", "youtube", "tiktok", "x"].includes(post.network) ||
         typeof post.url !== "string" || !/^https:\/\//.test(post.url) ||
         typeof post.text !== "string" || !post.text.trim()) continue;
-    const entry = metricObservation(post, now);
+    const entry = metricObservation(post, snapshot.checkedAt ?? null, now);
     if (Object.keys(entry.metrics).length === 0) continue;
     const key = `${entry.network}|${entry.postUrl}`;
     verified.set(key, entry);
@@ -183,6 +193,7 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
     status: "observed",
     source: "metricool-connected-analytics",
     snapshotCheckedAt: snapshot.checkedAt ?? null,
+    snapshotFreshness: freshness,
     snapshotPeriod: snapshot.period ?? null,
     completeness: "partial-provider-response",
     measuredPostCount: posts.length,
@@ -210,7 +221,10 @@ export function applyMetricoolFeedback(learning, snapshot, { now = new Date().to
         performanceRankingEnabled: false,
         metricoolSignalsAvailable: posts.length > 0,
         metricoolLatestSnapshot: snapshot.checkedAt ?? null,
-        nextPublicExperiment: lessons.length ? "Replicate a promising measured hypothesis on the same subject, network and format, and compare again." : "Create a new differentiated post, then compare verified outcomes on the same network and format.",
+        metricoolSnapshotFreshness: freshness,
+        metricoolReadStatus: "snapshot-only",
+        metricoolFreshSignalsAvailable: posts.length > 0 && freshness === "recent",
+        nextPublicExperiment: freshness !== "recent" ? "Keep verified historical lessons; refresh provider analytics before claiming current audience response." : lessons.length ? "Replicate a promising measured hypothesis on the same subject, network and format, and compare again." : "Create a new differentiated post, then compare verified outcomes on the same network and format.",
       },
     },
     added: fresh.length, seen: posts.length, changed: true,
