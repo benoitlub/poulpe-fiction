@@ -4,15 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2026-12-25T01:20:21.749Z",
+  "lastRunAt": "2027-01-01T06:53:32.114Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-19T12:04:54.995Z",
-      "mode": "rest",
-      "result": "skipped"
-    },
     {
       "at": "2026-12-19T17:03:42.604Z",
       "mode": "cultivate",
@@ -124,20 +119,17 @@
     {
       "at": "2026-12-25T01:20:21.749Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1798161618739",
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1798161618739"
+    },
+    {
+      "at": "2027-01-01T06:53:32.114Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1798786409041",
       "result": "deferred"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-12-03T17:19:03.544Z",
-      "mode": "cultivate",
-      "seedId": "benoit-job-search",
-      "outcome": "ok",
-      "decision": "candidatures-ready-to-review",
-      "parcelId": "benoit-career",
-      "operationId": "gerard-cultivate-1796318341142"
-    },
     {
       "at": "2026-12-03T20:33:53.659Z",
       "mode": "symbiosis",
@@ -531,7 +523,16 @@
     },
     {
       "at": "2026-12-25T01:20:21.749Z",
-      "operationId": "gerard-cultivate-1798161618739",
+      "mode": "cultivate",
+      "seedId": "benoit-job-search",
+      "outcome": "deferred",
+      "decision": "candidatures-search-unavailable",
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1798161618739"
+    },
+    {
+      "at": "2027-01-01T06:53:32.113Z",
+      "operationId": "gerard-cultivate-1798786409041",
       "mode": "cultivate",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
@@ -544,7 +545,7 @@
     "decision": "candidatures-search-unavailable",
     "parcelId": "benoit-career",
     "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1798161618739",
+    "operationId": "gerard-cultivate-1798786409041",
     "itemCount": 0,
     "contacted": false
   }
