@@ -1,0 +1,43 @@
+name: Ruflo lab checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/ruflo/**'
+      - '.github/workflows/ruflo-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node experiments/ruflo/validate.mjs
+      - name: Inspect candidate package metadata without installing
+        run: |
+          npm view ruflo@3.88.10 --json > ruflo-metadata.json || { cat ruflo-metadata.json; exit 1; }
+          node -e 'const m=require("./ruflo-metadata.json"); if(m.version!=="3.88.10" || !(m.dist?.integrity || m["dist.integrity"])) process.exit(1)'
+          node -e 'const m=require("./ruflo-metadata.json"); console.log(JSON.stringify({name:m.name,version:m.version,license:m.license,repository:m.repository,integrity:m.dist?.integrity,engines:m.engines,scripts:m.scripts,dependencies:m.dependencies},null,2))'
+
+      - name: Resolve and audit isolated dependency tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/ruflo-lab"
+          cd "$RUNNER_TEMP/ruflo-lab"
+          npm init -y >/dev/null
+          npm install --package-lock-only --ignore-scripts --no-fund --save-exact ruflo@3.88.10
+          node -e 'const p=require("./package-lock.json").packages["node_modules/ruflo"]; if(p.integrity!=="sha512-JAoQx7CLV7CsYKQ1zucxFitTQ4knJleJ6MZRo9zrhDvFxNtQ3cY4GyDEg/PCvaW2L9LnMJEmiiWc302zbMtFqA==") process.exit(1)'
+          npm audit --audit-level=high
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm ls --depth=1
+          node -e 'const p=require("./node_modules/ruflo/package.json"); console.log(JSON.stringify({version:p.version,bin:p.bin},null,2))'
+
+      - name: Offline CLI smoke test in disposable container
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 1g --cpus 1 --user 1000:1000 --tmpfs /tmp:rw,nosuid,nodev,size=128m --mount type=bind,src="$RUNNER_TEMP/ruflo-lab",dst=/lab,readonly -e HOME=/tmp -e CI=true -e NO_COLOR=1 -w /tmp node:22-bookworm-slim sh -ec 'timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js --version; timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js --help; timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js swarm --help; timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js agent --help'
