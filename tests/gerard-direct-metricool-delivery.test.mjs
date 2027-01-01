@@ -7,7 +7,7 @@ import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {runDirectMetricoolDelivery,registerPreparedSource} from '../scripts/gerard-direct-metricool-delivery.mjs';
-import {localEditorialCandidate,submitMetricoolPublication,directMetricoolEnabled} from '../scripts/gerard-metricool-publication.mjs';
+import {localEditorialCandidate,submitMetricoolPublication,directMetricoolEnabled,metricoolMission} from '../scripts/gerard-metricool-publication.mjs';
 const now=Date.parse('2026-11-11T13:00:00Z');
 const candidate=localEditorialCandidate('spectrl');
 const prepared={preparedAt:new Date(now).toISOString(),candidate};
@@ -95,4 +95,25 @@ test('when direct scheduling is opted in, delivery does not substitute another G
  const {stdout}=await promisify(execFile)(process.execPath,['--import','./forbid-fetch.mjs','scripts/gerard-metricool-publication.mjs'],{cwd:dir,env:{...process.env,GERARD_METRICOOL_PREPARE_ONLY:'false',GERARD_METRICOOL_EXECUTION_ENABLED:'true',GERARD_METRICOOL_DIRECT_EXECUTION_ENABLED:'True'},timeout:5000});
  assert.equal(JSON.parse(stdout).metricoolTransport.owner,'production');
  assert.equal(await readFile(path.join(dir,'garden/next-social-publication.json'),'utf8'),JSON.stringify(candidate));
+});
+
+test('verified monthly quota refusal defers only that brand, not analytics or another destination',async()=>{
+ let receipt,calls=0;
+ const r=await runDirectMetricoolDelivery(prepared,null,{...options,persist:async v=>{receipt=v},submit:async()=>({metricoolHandoff:{
+  status:'quota-exhausted', stage:'verified-budget', reason:'MONTHLY_LIMIT_REACHED',budget:{verified:true,allowed:false}
+ }})});
+ assert.equal(r.status,'deferred');assert.equal(r.confirmationRequired,false);
+ assert.equal(r.retryAt,'2026-12-01T00:00:00.000Z');assert.equal(r.quotaBrandId,'3350145');
+ const another={...prepared,candidate:{...candidate,harvestId:'other-valid-harvest'}};
+ const blocked=await runDirectMetricoolDelivery(another,receipt,{...options,submit:async()=>{calls++;}});
+ assert.equal(blocked.status,'deferred');assert.equal(calls,0);
+ const blacklace={...prepared,candidate:{...candidate,transport:{...candidate.transport,brandId:'7653100'},harvestId:'other-brand-harvest'}};
+ const other=await runDirectMetricoolDelivery(blacklace,receipt,{...options,submit:async()=>{calls++;return {metricoolHandoff:{status:'blocked',reason:'TEST'}}}});
+ assert.equal(other.attempted,true);assert.equal(calls,1);
+});
+test('existing Metricool mission keeps explicit destination and rejects unknown brands',()=>{
+ const missionFor=id=>metricoolMission({...candidate,transport:{...candidate.transport,brandId:id}});
+ assert.equal(missionFor('3350145').context.metadata.socialPublication.brandId,'3350145');
+ assert.equal(missionFor('7653100').context.metadata.socialPublication.brandId,'7653100');
+ assert.equal(missionFor('4200408'),null);
 });

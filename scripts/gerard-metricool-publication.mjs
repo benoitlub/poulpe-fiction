@@ -19,6 +19,8 @@ export function metricoolMission(candidate, { execute = false, now = new Date() 
   if (candidate?.status !== "ready" || candidate?.transport?.provider !== "metricool" ||
       candidate?.editorialRoute?.destination?.preferredProvider !== "metricool" ||
       candidate?.action === "do-not-schedule") return null;
+  const brandId = String(candidate.transport?.brandId ?? "3350145").trim();
+  if (!["3350145", "7653100"].includes(brandId)) return null;
   const harvestId = typeof candidate.harvestId === "string" ? candidate.harvestId.trim() : "";
   const text = typeof candidate.copy?.text === "string" ? candidate.copy.text : "";
   const media = candidate.media?.url ? [candidate.media.url] : [];
@@ -44,7 +46,7 @@ export function metricoolMission(candidate, { execute = false, now = new Date() 
     requiredCapabilities: ["social.publish"], authorizedResources: ["social.publish"],
     context: { id: "poulpe-fiction", label: "Gérard", metadata: { source: "gerard-cycle", socialPublication: {
       operationId, harvestId, mediaHarvestId: candidate.media?.sourceHarvestId ?? harvestId,
-      seedId: candidate.seedId, text, media, networks,
+      seedId: candidate.seedId, brandId, text, media, networks,
       source: "gerard", decision: "schedule", dryRun: !execute, ...policyFields(candidate),
     } } },
   };
