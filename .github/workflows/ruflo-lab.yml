@@ -37,3 +37,7 @@ jobs:
           npm ci --ignore-scripts --no-fund --no-audit
           npm ls --depth=1
           node -e 'const p=require("./node_modules/ruflo/package.json"); console.log(JSON.stringify({version:p.version,bin:p.bin},null,2))'
+
+      - name: Offline CLI smoke test in disposable container
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 1g --cpus 1 --user 1000:1000 --tmpfs /tmp:rw,nosuid,nodev,size=128m --mount type=bind,src="$RUNNER_TEMP/ruflo-lab",dst=/lab,readonly -e HOME=/tmp -e CI=true -e NO_COLOR=1 -w /tmp node:22-bookworm-slim sh -ec 'timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js --version; timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js --help; timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js swarm --help; timeout 30 node /lab/node_modules/ruflo/bin/ruflo.js agent --help'
