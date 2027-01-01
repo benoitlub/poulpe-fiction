@@ -42,8 +42,8 @@ def request(url, token, body=None):
         raise ValueError("invalid-identity-endpoint")
     if u.hostname.endswith(".actions.githubusercontent.com"):
         stage = "oidc"
-    elif u.hostname == "sub-rosa-ea.benoitlubert.workers.dev" and u.path.startswith(("/mailbox/","/atelier/","/social/")):
-        stage = "social" if u.path.startswith("/social/") else "atelier" if u.path.startswith("/atelier/") else "mailbox"
+    elif u.hostname == "sub-rosa-ea.benoitlubert.workers.dev" and (u.path=="/events" or u.path.startswith(("/mailbox/","/atelier/","/social/"))):
+        stage = "journal" if u.path=="/events" else "social" if u.path.startswith("/social/") else "atelier" if u.path.startswith("/atelier/") else "mailbox"
     else:
         raise ValueError("invalid-identity-endpoint")
     proc = subprocess.run(["node","-e",FETCH], input=json.dumps({"url":url,"token":token,"body":body}),
