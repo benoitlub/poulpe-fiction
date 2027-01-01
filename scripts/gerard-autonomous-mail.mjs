@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { processGazetteConfirmations } from "./gerard-gazette-confirmations.mjs";
 
 const OUTBOX = new URL("../garden/gerard-mail-outbox.json", import.meta.url);
 const OWNER = "benoitlubert@gmail.com";
@@ -41,6 +42,9 @@ async function run() {
     console.log("gerard.mail.autonomy=disabled");
     return;
   }
+  // Independent opt-in channel: no reuse of the outreach outbox or CC route.
+  const gazette = await processGazetteConfirmations({getToken: githubOidcToken});
+  console.log(JSON.stringify({event:"gerard.gazette.confirmation",...gazette}));
   const outbox = JSON.parse(await readFile(OUTBOX, "utf8"));
   const pending = pendingMailDrafts(outbox);
   console.log(JSON.stringify({ event: "gerard.mail.pending", count: pending.length, cc: OWNER }));
