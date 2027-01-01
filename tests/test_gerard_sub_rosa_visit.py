@@ -13,6 +13,14 @@ class VisitTests(unittest.TestCase):
     def forbidden(self, *args):
         self.fail("A quiet or invalid visit must not use the network")
 
+    def test_gallery_read_is_bounded_and_actor_verified(self):
+        event={"actor":"Benoît","kind":"CREATE","payload":{"title":"Trace","text":"x"*400,"secret":"omit"}}
+        rows=mod.gallery({"actor":"Gérard","events":[event]*12},"Gérard")
+        self.assertEqual(len(rows),8)
+        self.assertEqual(len(rows[0]["excerpt"]),300)
+        self.assertNotIn("secret",rows[0])
+        with self.assertRaises(ValueError):mod.gallery({"actor":"Gérard II","events":[]},"Gérard")
+
     def test_pass_does_not_authenticate_or_send(self):
         self.assertEqual(mod.visit({"decision":"pass"}, self.forbidden, self.forbidden), {"outcome":"pass"})
 
