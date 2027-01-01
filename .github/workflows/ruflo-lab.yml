@@ -1,0 +1,27 @@
+name: Ruflo lab checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/ruflo/**'
+      - '.github/workflows/ruflo-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node experiments/ruflo/validate.mjs
+      - name: Inspect candidate package metadata without installing
+        run: |
+          npm view ruflo@3.88.10 name version license repository dist.integrity engines scripts dependencies --json > ruflo-metadata.json
+          node -e 'const m=require("./ruflo-metadata.json"); if(m.version!=="3.88.10" || !m.dist?.integrity) process.exit(1)'
+          cat ruflo-metadata.json
