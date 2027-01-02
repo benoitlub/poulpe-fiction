@@ -7,6 +7,8 @@ on:
       - 'scripts/local_brain.py'
       - 'scripts/shared-brain-mission.py'
       - 'scripts/octopus-local-brain.py'
+      - 'scripts/test_octopus_review.py'
+      - 'scripts/review_experiment.py'
   schedule:
     - cron: '13 */6 * * *'
   workflow_dispatch:
@@ -21,6 +23,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Test private review adapter
+        run: python scripts/test_octopus_review.py
+      - name: Test comparison rules
+        run: python scripts/review_experiment.py --test
       - name: Install CPU inference
         run: pip install llama-cpp-python==0.3.16 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
       - uses: actions/cache@v4
@@ -34,6 +40,9 @@ jobs:
             curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf' -o "$RUNNER_TEMP/models/qwen.gguf"
           fi
           echo "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  $RUNNER_TEMP/models/qwen.gguf" | sha256sum -c -
+      - name: Smoke test Qwen on synthetic Python (PR only)
+        if: github.event_name == 'pull_request'
+        run: python scripts/test_octopus_review.py "$RUNNER_TEMP/models/qwen.gguf"
       - name: Consume private Octopus job
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
@@ -52,6 +61,10 @@ jobs:
         run: python scripts/shared-brain-mission.py shared-resource-catalog.json
         env:
           LOCAL_BRAIN_MODEL: ${{ runner.temp }}/models/qwen.gguf
+      - name: Evaluate adapter length metric with Qwen
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        timeout-minutes: 3
+        run: python scripts/review_experiment.py "$RUNNER_TEMP/models/qwen.gguf"
       - name: Persist public pilot receipt
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
@@ -60,6 +73,10 @@ jobs:
           git config user.name "Gerard evidence bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/shared-resource-receipts
+          if [ -f review-experiment.json ]; then
+            cp review-experiment.json state/review-experiment.json
+            git add state/review-experiment.json
+          fi
           git diff --cached --quiet || git commit -m "Record local brain pilot evidence"
           git pull --rebase
           git push origin HEAD:main
@@ -68,5 +85,6 @@ jobs:
         with:
           name: local-brain-evidence
           path: |
+            review-experiment.json
             local-brain-report.json
             shared-brain-receipt.json
