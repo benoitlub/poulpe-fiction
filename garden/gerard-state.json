@@ -3,17 +3,11 @@
   "status": "private",
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
-  "lastMode": "cultivate",
-  "lastRunAt": "2027-01-02T06:11:16.653Z",
+  "lastMode": "rest",
+  "lastRunAt": "2027-01-02T13:43:03.691Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-20T04:59:08.349Z",
-      "mode": "cultivate",
-      "result": "deferred",
-      "operationId": "gerard-cultivate-1797742744455"
-    },
     {
       "at": "2026-12-20T12:14:55.235Z",
       "mode": "cultivate",
@@ -125,8 +119,13 @@
     {
       "at": "2027-01-02T06:11:16.653Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1798870273707",
-      "result": "deferred"
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1798870273707"
+    },
+    {
+      "at": "2027-01-02T13:43:03.686Z",
+      "mode": "rest",
+      "result": "skipped"
     }
   ],
   "learningHistory": [
@@ -538,21 +537,21 @@
     },
     {
       "at": "2027-01-02T06:11:16.653Z",
-      "operationId": "gerard-cultivate-1798870273707",
       "mode": "cultivate",
+      "seedId": "benoit-job-search",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
-      "seedId": "benoit-job-search",
-      "parcelId": "benoit-career"
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1798870273707"
     }
   ],
   "lastResult": {
+    "seedId": "benoit-job-search",
     "status": "deferred",
     "decision": "candidatures-search-unavailable",
     "parcelId": "benoit-career",
-    "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1798870273707",
+    "contacted": false,
     "itemCount": 0,
-    "contacted": false
+    "operationId": "gerard-cultivate-1798870273707"
   }
 }
