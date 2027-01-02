@@ -33,6 +33,18 @@ def evaluate(name):
                 candidate_errors=len(after), regressions=len(after-before),
                 decision="human_review" if after < before else "reject")
 
+def trials(choose):
+    results = []
+    remaining = list(rules)
+    for _ in range(2):
+        name = choose(remaining.copy(), results.copy())
+        remaining.remove(name)
+        result = evaluate(name)
+        results.append(result)
+        if result["decision"] == "human_review" or not result["baseline_errors"]:
+            break
+    return results
+
 def run(model):
     from llama_cpp import Llama
     from local_brain import infer
@@ -47,14 +59,30 @@ def run(model):
     schema = {"type":"object","properties":{"metric":{"type":"string","enum":list(rules)}},
               "required":["metric"],"additionalProperties":False}
     llm = Llama(model_path=model,n_ctx=2048,n_threads=4,n_gpu_layers=0,verbose=False)
-    answer = infer(llm,prompt,schema,max_tokens=64)
-    if answer["finish_reason"] != "stop":
-        raise ValueError("Incomplete decision")
-    result = evaluate(answer["output"]["metric"])
-    print(json.dumps(result))
-    Path("review-experiment.json").write_text(json.dumps(previous[-9:]+[result],indent=2)+"\n")
+    def choose(options, feedback):
+        schema["properties"]["metric"]["enum"] = options
+        request = prompt
+        if feedback:
+            request += "\nRejected trial: " + json.dumps(feedback) + "\nTry another metric. /no_think"
+        answer = infer(llm,request,schema,max_tokens=64)
+        if answer["finish_reason"] != "stop":
+            raise ValueError("Incomplete decision")
+        return answer["output"]["metric"]
+
+    results = trials(choose)
+    print(json.dumps(results))
+    Path("review-experiment.json").write_text(json.dumps((previous+results)[-10:],indent=2)+"\n")
 
 class Tests(unittest.TestCase):
+    def test_retry(self):
+        def choose(options, feedback):
+            if not feedback:
+                return "utf8_bytes"
+            self.assertNotIn("utf8_bytes",options)
+            self.assertEqual(feedback[0]["decision"],"reject")
+            return "utf16_units"
+        self.assertEqual(len(trials(choose)), 2)
+
     def test_metrics(self):
         self.assertEqual(failures(rules["utf16_units"]), set())
         self.assertEqual(evaluate("utf8_bytes")["decision"], "reject")
