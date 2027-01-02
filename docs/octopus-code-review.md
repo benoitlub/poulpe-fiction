@@ -22,3 +22,16 @@ la configuration du proxy, désactiver les routages externes et la journalisatio
 des contenus. Le client ne suit aucune redirection et ne fait aucun repli.
 Le workflow hébergé conserve le mode direct. Un proxy installé sur un autre ordinateur
 est inaccessible via son localhost. Aucun service supplémentaire requis en mode direct.
+
+## Expérience de compatibilité
+
+Qwen choisit parmi trois métriques prédéfinies pour la limite de la file.
+Les 11 exemples sont synthétiques et indépendants des missions privées.
+Une proposition est soumise à examen si elle réduit strictement l'ensemble
+des erreurs sans nouvelle erreur. Aucun changement de code automatique.
+La PR produit review-experiment.json dans les artefacts du pilote.
+Sur main, les dix derniers résultats synthétiques sont conservés dans
+state/review-experiment.json. Les trois derniers choix sont réévalués et
+fournis au modèle. Ce test ne mesure ni la qualité générale de Qwen ni
+la fréquence réelle des rejets. Après adoption de la règle optimale,
+retirer ou remplacer cet exercice. Aucune modification des poids.
