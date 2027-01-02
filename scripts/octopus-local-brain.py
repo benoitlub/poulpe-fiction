@@ -6,9 +6,12 @@ def post(path, body):
     req=urllib.request.Request(BASE+path,data=json.dumps(body).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method="POST")
     with urllib.request.urlopen(req,timeout=30) as response:
         return json.load(response)
+def exceeds_queue_limit(source):
+    return len(source) > 2000
+
 def review(source, model):
     import http.client
-    if not isinstance(source, str) or not source.strip() or len(source)>2000:
+    if not isinstance(source, str) or not source.strip() or exceeds_queue_limit(source):
         raise ValueError("Invalid source")
     if any(x in source for x in ("<|", "<think>", "</think>")):
         raise ValueError("Reserved delimiter")
