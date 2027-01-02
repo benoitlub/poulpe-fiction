@@ -4,16 +4,10 @@
   "storage": "postgresql",
   "schema": "gerard-private-runtime-v1",
   "lastMode": "cultivate",
-  "lastRunAt": "2027-01-01T23:36:52.450Z",
+  "lastRunAt": "2027-01-02T06:11:16.653Z",
   "lastSeedId": "benoit-job-search",
   "lastCultivatedSeedId": "onlyfeuch-agency",
   "history": [
-    {
-      "at": "2026-12-19T23:55:55.574Z",
-      "mode": "symbiosis",
-      "result": "ok",
-      "operationId": "gerard-symbiosis-1797724555320"
-    },
     {
       "at": "2026-12-20T04:59:08.349Z",
       "mode": "cultivate",
@@ -125,17 +119,17 @@
     {
       "at": "2027-01-01T23:36:52.450Z",
       "mode": "cultivate",
-      "operationId": "gerard-cultivate-1798846609347",
+      "result": "deferred",
+      "operationId": "gerard-cultivate-1798846609347"
+    },
+    {
+      "at": "2027-01-02T06:11:16.653Z",
+      "mode": "cultivate",
+      "operationId": "gerard-cultivate-1798870273707",
       "result": "deferred"
     }
   ],
   "learningHistory": [
-    {
-      "at": "2026-12-04T09:41:04.871Z",
-      "mode": "symbiosis",
-      "outcome": "ok",
-      "operationId": "gerard-symbiosis-1796377264044"
-    },
     {
       "at": "2026-12-04T20:50:51.139Z",
       "mode": "cultivate",
@@ -535,7 +529,16 @@
     },
     {
       "at": "2027-01-01T23:36:52.449Z",
-      "operationId": "gerard-cultivate-1798846609347",
+      "mode": "cultivate",
+      "seedId": "benoit-job-search",
+      "outcome": "deferred",
+      "decision": "candidatures-search-unavailable",
+      "parcelId": "benoit-career",
+      "operationId": "gerard-cultivate-1798846609347"
+    },
+    {
+      "at": "2027-01-02T06:11:16.653Z",
+      "operationId": "gerard-cultivate-1798870273707",
       "mode": "cultivate",
       "outcome": "deferred",
       "decision": "candidatures-search-unavailable",
@@ -548,7 +551,7 @@
     "decision": "candidatures-search-unavailable",
     "parcelId": "benoit-career",
     "seedId": "benoit-job-search",
-    "operationId": "gerard-cultivate-1798846609347",
+    "operationId": "gerard-cultivate-1798870273707",
     "itemCount": 0,
     "contacted": false
   }
